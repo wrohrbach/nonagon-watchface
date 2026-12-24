@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "checkJs": true,
+    "noImplicitAny": false
+  },
+  "include": [
+    "src/**/*",
+    "globals.d.ts",
+    "/home/junglefreak/.local/share/pebble-sdk/SDKs/4.44/toolchain/moddable/typings/pebble/poco.d.ts"
+  ]
+}

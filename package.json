@@ -1,0 +1,37 @@
+{
+  "name": "nonagon-watchface",
+  "author": "JungleFreak",
+  "version": "0.0.1",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Nonagon",
+    "uuid": "3ae76705-8c7e-4edf-b401-a37f39a8fb75",
+    "projectType": "moddable",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "capabilities": [
+      "health"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "dummy"
+    ],
+    "resources": {
+      "media": [
+        { "type": "bitmap", "name": "MENU_ICON", "file": "images/nonagon-menu-icon.png", "menuIcon": true },
+        { "type": "bitmap", "name": "BACKGROUND", "file": "images/nonagon.png" },
+        { "type": "bitmap", "name": "BACKGROUND_DIGITAL", "file": "images/nonagon_blank.png" },
+        { "type": "font", "name": "ShareTechMono_Regular_30", "file": "fonts/ShareTechMono-Regular.ttf", "characterRegex": "[0-9A-Za-z%:, ]" },
+        { "type": "font", "name": "ShareTechMono_Regular_18", "file": "fonts/ShareTechMono-Regular.ttf", "characterRegex": "[0-9A-Za-z%:, ]" }
+      ]
+    }
+  }
+}
