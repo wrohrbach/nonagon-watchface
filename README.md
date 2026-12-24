@@ -1,4 +1,4 @@
-# my-watchface
+# nonagon-watchface
 
 A Pebble Alloy project — embedded JavaScript on the watch, powered by Moddable
 XS, alongside C.
