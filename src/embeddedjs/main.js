@@ -1,14 +1,16 @@
 import Poco from "commodetto/Poco";
 import Battery from "embedded:sensor/Battery";
 import Health from "pebble/health";
+import Message from "pebble/message";
 
 const render = new Poco(screen);
 
 // Digital or analog watchface
-const isAnalog = false;
+// Load saved preference on startup (defaults to false = Digital mode)
+let isAnalog = localStorage.getItem("isAnalog") === "true";
 
-// Load your transparent background bitmap (Resource ID 1)
-const background = isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
+// Dynamically load background based on mode
+let background = isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
 
 // Define colors
 const black = render.makeColor(0, 0, 0);
@@ -42,6 +44,20 @@ const battery = new Battery({
 });
 
 let batteryLevel = battery.sample().percent;
+
+const message = new Message({
+  keys: ["IsAnalog"],
+  onReadable() {
+    const msg = this.read();
+    const analogSetting = msg.get("IsAnalog");
+    if (analogSetting !== undefined) {
+      isAnalog = analogSetting === 1;
+      localStorage.setItem("isAnalog", String(isAnalog));
+      background = isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
+      draw();
+    }
+  }
+});
 
 // Draw a crisp bar hand with a 1px black border around all sides
 function drawHand(centerX, centerY, angleRadians, length, width, tailLength, color) {
