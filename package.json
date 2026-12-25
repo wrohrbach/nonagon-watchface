@@ -24,7 +24,13 @@
       "watchface": true
     },
     "messageKeys": [
-      "IsAnalog"
+      "BackgroundColor",
+      "MainTextColor",
+      "IsAnalog",
+      "Use24Hour",
+      "HourHandColor",
+      "MinuteHandColor",
+      "SecondHandColor"
     ],
     "resources": {
       "media": [
