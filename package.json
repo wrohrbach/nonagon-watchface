@@ -37,7 +37,7 @@
         {
           "type": "bitmap",
           "name": "MENU_ICON",
-          "file": "images/nonagon-menu-icon.png",
+          "file": "images/nonagon_menu_icon.png",
           "menuIcon": true
         },
         {
@@ -61,6 +61,11 @@
           "name": "ShareTechMono_Regular_18",
           "file": "fonts/ShareTechMono-Regular.ttf",
           "characterRegex": "[0-9A-Za-z%:, ]"
+        },
+        {
+          "type": "bitmap",
+          "name": "BATTERY_ICON",
+          "file": "images/battery_icon.png"
         }
       ]
     }

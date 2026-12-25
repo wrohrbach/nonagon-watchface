@@ -3,7 +3,7 @@ import Battery from "embedded:sensor/Battery";
 import Health from "pebble/health";
 import Message from "pebble/message";
 
-// #region Constants and Colors
+// #region Constants, Images, and Colors
 
 const render = new Poco(screen);
 
@@ -12,6 +12,7 @@ const black = render.makeColor(0, 0, 0);
 const white = render.makeColor(255, 255, 255);
 const amber = render.makeColor(255, 170, 0);
 const red = render.makeColor(255, 0, 0);
+const green = render.makeColor(0, 170, 0);
 
 // pixel constants
 const margin = 8;
@@ -28,7 +29,9 @@ const DEFAULT_SETTINGS = {
     minuteHandColor: { r: 255, g: 255, b: 255 },
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
-    use24Hour: false
+    use24Hour: false,
+    showBatteryIcon: true,
+    showBatteryPercent: false
 };
 let settings = loadSettings();
 
@@ -40,6 +43,7 @@ const HAND_CONFIG = {
 };
 
 // Dynamic colors and images per settings
+const batteryIcon = new Poco.PebbleBitmap(6);
 let backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
 let backgroundColor = render.makeColor(settings.backgroundColor.r, settings.backgroundColor.g, settings.backgroundColor.b);
 let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainTextColor.g, settings.mainTextColor.b);
@@ -225,6 +229,7 @@ function draw(event) {
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dateText = `${days[now.getDay()]} ${now.getDate()}`;
+
   const batteryText = `${batteryPercent}%`;
   const batColor = batteryPercent <= 10 ? red : batteryPercent <= 20 ? amber : mainTextColor;
 
@@ -250,11 +255,35 @@ function draw(event) {
   render.drawText(stepsText, subFont, black, stepsX + 1, dateY + 1);
   render.drawText(stepsText, subFont, mainTextColor, stepsX, dateY);
 
-  const batWidth = render.getTextWidth(batteryText, subFont);
-  const batX = render.width - (batWidth + margin);
-  const batY = margin;
-  render.drawText(batteryText, subFont, black, batX + 1, batY + 1);
-  render.drawText(batteryText, subFont, batColor, batX, batY);
+  if (settings.showBatteryIcon) {
+    const batX = render.width - margin - batteryIcon.width;
+    const batY = margin;
+    const barWidth = batteryIcon.width - 8;
+    const barHeight = batteryIcon.height - 4;
+    
+    // Choose color based on battery level
+    let barColor;
+    
+    if (batteryPercent <= 20) {
+        barColor = red;
+    } else if (batteryPercent <= 40) {
+        barColor = amber;
+    } else {
+        barColor = green;
+    }
+
+    // Draw filled portion
+    const fillWidth = ((batteryPercent * (barWidth)) / 100) | 0;
+    render.fillRectangle(barColor, batX + 2, batY + 1, fillWidth, barHeight);
+
+    render.drawBitmap(batteryIcon, batX, batY);
+  } else {  
+    const batWidth = render.getTextWidth(batteryText, subFont);
+    const batX = render.width - (batWidth + margin);
+    const batY = margin;
+    render.drawText(batteryText, subFont, black, batX + 1, batY + 1);
+    render.drawText(batteryText, subFont, batColor, batX, batY);
+  }
 
   if (settings.isAnalog) 
   {
