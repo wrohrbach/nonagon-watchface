@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = {
     minuteHandColor: { r: 255, g: 255, b: 255 },
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
+    showSeconds: true,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
@@ -168,7 +169,7 @@ batteryPercent = battery.sample().percent;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "IsAnalog", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
     onReadable() {
       const msg = this.read();
         
@@ -182,9 +183,19 @@ batteryPercent = battery.sample().percent;
             settings.mainTextColor = { r: (mt >> 16) & 0xFF, g: (mt >> 8) & 0xFF, b: mt & 0xFF };
         }
 
+        const sb = msg.get("ShowBatteryIcon");
+        if (sb !== undefined) {
+            settings.showBatteryIcon = sb === 1;
+        }
+
         const ia = msg.get("IsAnalog");
         if (ia !== undefined) {
             settings.isAnalog = ia === 1;
+        }
+
+        const showSeconds = msg.get("ShowSeconds");
+        if (showSeconds !== undefined) {
+            settings.showSeconds = showSeconds === 1;
         }
 
         settings.use24Hour = !watch.hour12;
@@ -232,22 +243,10 @@ function draw(event) {
   const seconds = now.getSeconds();
 
   // In battery-saver mode, ignore ticks except at the top of each minute (0s)
-  if (saverActive && event && seconds !== 0) return;
-
-  // Get center and max radius
-  const cx = render.width / 2;
-  const cy = render.height / 2;
-  const maxRadius = Math.min(cx, cy);
-
-  const secondAngle = (seconds / 60) * Math.PI * 2;
-  const minuteAngle = (minutes / 60) * Math.PI * 2;
-  const hourAngle = ((hours + minutes / 60) / 12) * Math.PI * 2;
+  if ((saverActive || !settings.showSeconds) && event && seconds !== 0) return;
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dateText = `${days[now.getDay()]} ${now.getDate()}`;
-
-  const batteryText = `${batteryPercent}%`;
-  const batColor = batteryPercent <= 10 ? red : batteryPercent <= 20 ? amber : mainTextColor;
 
   render.begin();
 
@@ -294,6 +293,10 @@ function draw(event) {
 
     render.drawBitmap(batteryIcon, batX, batY);
   } else {  
+    
+    const batteryText = `${batteryPercent}%`;
+    const batColor = batteryPercent <= 20 ? red : batteryPercent <= 40 ? amber : mainTextColor;
+
     const batWidth = render.getTextWidth(batteryText, subFont);
     const batX = render.width - (batWidth + margin);
     const batY = margin;
@@ -303,6 +306,15 @@ function draw(event) {
 
   if (settings.isAnalog) 
   {
+    // Get center and max radius
+    const cx = render.width / 2;
+    const cy = render.height / 2;
+    const maxRadius = Math.min(cx, cy);
+
+    const secondAngle = (seconds / 60) * Math.PI * 2;
+    const minuteAngle = (minutes / 60) * Math.PI * 2;
+    const hourAngle = ((hours + minutes / 60) / 12) * Math.PI * 2;
+
     // 4. Crisp Bar Hands
     drawHand(
       cx, cy, hourAngle,
@@ -319,7 +331,7 @@ function draw(event) {
       HAND_CONFIG.minute.color
     );
 
-    if (!saverActive) {
+    if (!saverActive && settings.showSeconds) {
         drawHand(
           cx, cy, secondAngle,
           maxRadius * HAND_CONFIG.second.lengthRatio,
@@ -331,7 +343,7 @@ function draw(event) {
 
     // 5. Crisp circular center hub
     render.drawCircle(black, cx, cy, 6, 0, 360);
-    render.drawCircle(HAND_CONFIG.second.color, cx, cy, 5, 0, 360);
+    render.drawCircle(settings.showSeconds ? HAND_CONFIG.second.color : HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
     render.drawCircle(backgroundColor, cx, cy, 3, 0, 360);
   }
   else
