@@ -26,7 +26,9 @@
     "messageKeys": [
       "BackgroundColor",
       "MainTextColor",
+      "ShowBatteryIcon",
       "IsAnalog",
+      "ShowSeconds",
       "HourHandColor",
       "MinuteHandColor",
       "SecondHandColor"
@@ -50,18 +52,6 @@
           "file": "images/nonagon_blank.png"
         },
         {
-          "type": "font",
-          "name": "ShareTechMono_Regular_30",
-          "file": "fonts/ShareTechMono-Regular.ttf",
-          "characterRegex": "[0-9A-Za-z%:, ]"
-        },
-        {
-          "type": "font",
-          "name": "ShareTechMono_Regular_18",
-          "file": "fonts/ShareTechMono-Regular.ttf",
-          "characterRegex": "[0-9A-Za-z%:, ]"
-        },
-        {
           "type": "bitmap",
           "name": "BATTERY_ICON",
           "file": "images/battery_icon.png"
@@ -70,6 +60,7 @@
     }
   },
   "dependencies": {
+    "@moddable/pebbleproxy": "^0.2.2",
     "@rebble/clay": "^1.1.0"
   }
 }

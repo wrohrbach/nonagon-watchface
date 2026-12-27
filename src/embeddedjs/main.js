@@ -1,4 +1,6 @@
 import Poco from "commodetto/Poco";
+import parseBMF from "commodetto/parseBMF";
+import parseRLE from "commodetto/parseRLE";
 import Battery from "embedded:sensor/Battery";
 import Health from "pebble/health";
 import Message from "pebble/message";
@@ -17,11 +19,6 @@ const green = render.makeColor(0, 170, 0);
 // pixel constants
 const margin = 8;
 
-// @ts-ignore: Poco accepts a numeric Resource ID at runtime
-const mainFont = new render.Font(4);
-// @ts-ignore: Poco accepts a numeric Resource ID at runtime
-const subFont = new render.Font(5);
-
 const DEFAULT_SETTINGS = {
     backgroundColor: { r: 0, g: 0, b: 0 },
     mainTextColor: { r: 255, g: 255, b: 255 },
@@ -29,9 +26,20 @@ const DEFAULT_SETTINGS = {
     minuteHandColor: { r: 255, g: 255, b: 255 },
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
+    showSeconds: true,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
-    showBatteryPercent: false
+    showBatteryPercent: false,
+    fonts: {
+      mainFont: {
+        name: "ShareTechMono-Regular",
+        size: 30
+      },
+      subFont: {
+        name: "ShareTechMono-Regular",
+        size: 18
+      }
+    }
 };
 let settings = loadSettings();
 
@@ -43,11 +51,14 @@ const HAND_CONFIG = {
 };
 
 // Dynamic colors and images per settings
-const batteryIcon = new Poco.PebbleBitmap(6);
+const batteryIcon = new Poco.PebbleBitmap(4);
 let backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
 let backgroundColor = render.makeColor(settings.backgroundColor.r, settings.backgroundColor.g, settings.backgroundColor.b);
 let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainTextColor.g, settings.mainTextColor.b);
 
+// Fonts
+const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
+const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
 // #endregion
 
 // #region Battery Info
@@ -64,6 +75,15 @@ batteryPercent = battery.sample().percent;
 // #endregion
 
 // #region Helper functions
+  // #region Font functions
+  // Load a custom font from BMF resources
+  function getFont(name, size) {
+      const font = parseBMF(new Resource(`${name}-${size}.fnt`));
+      font.bitmap = parseRLE(new Resource(`${name}-${size}-alpha.bm4`));
+      return font;
+  }
+  // #endregion
+
   // #region Common functions
   function updateDisplayConfig() {
       // Colors
@@ -118,7 +138,7 @@ batteryPercent = battery.sample().percent;
     const hour = now.getHours();
     const isOvernight = hour >= 22 || hour < 6;
     const isLowBattery = batteryPercent <= 20;
-    return isLowBattery || isOvernight || !settings.isAnalog;
+    return isLowBattery || isOvernight;
   }
 
   function getStepCount() {
@@ -149,7 +169,7 @@ batteryPercent = battery.sample().percent;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "IsAnalog", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
     onReadable() {
       const msg = this.read();
         
@@ -163,9 +183,19 @@ batteryPercent = battery.sample().percent;
             settings.mainTextColor = { r: (mt >> 16) & 0xFF, g: (mt >> 8) & 0xFF, b: mt & 0xFF };
         }
 
+        const sb = msg.get("ShowBatteryIcon");
+        if (sb !== undefined) {
+            settings.showBatteryIcon = sb === 1;
+        }
+
         const ia = msg.get("IsAnalog");
         if (ia !== undefined) {
             settings.isAnalog = ia === 1;
+        }
+
+        const showSeconds = msg.get("ShowSeconds");
+        if (showSeconds !== undefined) {
+            settings.showSeconds = showSeconds === 1;
         }
 
         settings.use24Hour = !watch.hour12;
@@ -195,11 +225,28 @@ batteryPercent = battery.sample().percent;
 // #endregion
 
 let lastDate = new Date();
+let activeTickEvent;
+
+function updateTickSubscription(now) {
+  const needsSecondTicks = settings.isAnalog &&
+    settings.showSeconds &&
+    !isBatterySaverActive(now);
+  const nextTickEvent = needsSecondTicks ? "secondchange" : "minutechange";
+
+  if (nextTickEvent === activeTickEvent) return;
+
+  if (activeTickEvent) {
+    watch.removeEventListener(activeTickEvent, draw);
+  }
+  watch.addEventListener(nextTickEvent, draw);
+  activeTickEvent = nextTickEvent;
+}
 
 function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
 
+  updateTickSubscription(now);
   const saverActive = isBatterySaverActive(now);
 
   let hours = now.getHours();
@@ -212,23 +259,8 @@ function draw(event) {
   const minutes = now.getMinutes();
   const seconds = now.getSeconds();
 
-  // In battery-saver mode, ignore ticks except at the top of each minute (0s)
-  if (saverActive && event && seconds !== 0) return;
-
-  // Get center and max radius
-  const cx = render.width / 2;
-  const cy = render.height / 2;
-  const maxRadius = Math.min(cx, cy);
-
-  const secondAngle = (seconds / 60) * Math.PI * 2;
-  const minuteAngle = (minutes / 60) * Math.PI * 2;
-  const hourAngle = ((hours + minutes / 60) / 12) * Math.PI * 2;
-
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dateText = `${days[now.getDay()]} ${now.getDate()}`;
-
-  const batteryText = `${batteryPercent}%`;
-  const batColor = batteryPercent <= 10 ? red : batteryPercent <= 20 ? amber : mainTextColor;
 
   render.begin();
 
@@ -275,6 +307,10 @@ function draw(event) {
 
     render.drawBitmap(batteryIcon, batX, batY);
   } else {  
+    
+    const batteryText = `${batteryPercent}%`;
+    const batColor = batteryPercent <= 20 ? red : batteryPercent <= 40 ? amber : mainTextColor;
+
     const batWidth = render.getTextWidth(batteryText, subFont);
     const batX = render.width - (batWidth + margin);
     const batY = margin;
@@ -284,6 +320,15 @@ function draw(event) {
 
   if (settings.isAnalog) 
   {
+    // Get center and max radius
+    const cx = render.width / 2;
+    const cy = render.height / 2;
+    const maxRadius = Math.min(cx, cy);
+
+    const secondAngle = (seconds / 60) * Math.PI * 2;
+    const minuteAngle = (minutes / 60) * Math.PI * 2;
+    const hourAngle = ((hours + minutes / 60) / 12) * Math.PI * 2;
+
     // 4. Crisp Bar Hands
     drawHand(
       cx, cy, hourAngle,
@@ -300,7 +345,7 @@ function draw(event) {
       HAND_CONFIG.minute.color
     );
 
-    if (!saverActive) {
+    if (!saverActive && settings.showSeconds) {
         drawHand(
           cx, cy, secondAngle,
           maxRadius * HAND_CONFIG.second.lengthRatio,
@@ -312,8 +357,8 @@ function draw(event) {
 
     // 5. Crisp circular center hub
     render.drawCircle(black, cx, cy, 6, 0, 360);
-    render.drawCircle(HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
-    render.drawCircle(black, cx, cy, 3, 0, 360);
+    render.drawCircle(settings.showSeconds ? HAND_CONFIG.second.color : HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
+    render.drawCircle(backgroundColor, cx, cy, 3, 0, 360);
   }
   else
   {
@@ -328,5 +373,4 @@ function draw(event) {
   render.end();
 }
 
-watch.addEventListener("secondchange", draw);
 draw();

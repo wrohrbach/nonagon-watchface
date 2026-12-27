@@ -24,10 +24,33 @@ module.exports = [
       },
       {
         type: "toggle",
+        messageKey: "ShowBatteryIcon",
+        defaultValue: true,
+        label: "Show Battery Icon",
+        description: "Show battery level as an icon. Otherwise, battery level will be shown as percentage text."
+      }
+    ]
+  },,
+  {
+    type: "section",
+    items: [
+      {
+        type: "heading",
+        defaultValue: "Clock"
+      },
+      {
+        type: "toggle",
         messageKey: "IsAnalog",
-        label: "Analog watchface",
+        label: "Analog Watchface",
         description: "24-Hour digital clock will follow system settings",
         defaultValue: false
+      },
+      {
+        type: "toggle",
+        messageKey: "ShowSeconds",
+        label: "Show Seconds",
+        description: "Show seconds. Currently only for showing the analog second hand.",
+        defaultValue: true
       },
       {
         type: "color",
