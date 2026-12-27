@@ -26,12 +26,7 @@ module.exports = [
         type: "toggle",
         messageKey: "IsAnalog",
         label: "Analog watchface",
-        defaultValue: false
-      },
-      {
-        type: "toggle",
-        messageKey: "Use24Hour",
-        label: "24-Hour digital clock",
+        description: "24-Hour digital clock will follow system settings",
         defaultValue: false
       },
       {

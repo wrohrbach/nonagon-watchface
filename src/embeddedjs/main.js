@@ -29,7 +29,7 @@ const DEFAULT_SETTINGS = {
     minuteHandColor: { r: 255, g: 255, b: 255 },
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
-    use24Hour: false,
+    use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false
 };
@@ -149,7 +149,7 @@ batteryPercent = battery.sample().percent;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "IsAnalog", "Use24Hour", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: ["BackgroundColor", "MainTextColor", "IsAnalog", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
     onReadable() {
       const msg = this.read();
         
@@ -168,10 +168,7 @@ batteryPercent = battery.sample().percent;
             settings.isAnalog = ia === 1;
         }
 
-        const u24 = msg.get("Use24Hour");
-        if (u24 !== undefined) {
-            settings.use24Hour = u24 === 1;
-        }
+        settings.use24Hour = !watch.hour12;
         
         const hh = msg.get("HourHandColor");
         if (hh !== undefined) {

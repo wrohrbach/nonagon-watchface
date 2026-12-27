@@ -27,7 +27,6 @@
       "BackgroundColor",
       "MainTextColor",
       "IsAnalog",
-      "Use24Hour",
       "HourHandColor",
       "MinuteHandColor",
       "SecondHandColor"
