@@ -1,4 +1,6 @@
 import Poco from "commodetto/Poco";
+import parseBMF from "commodetto/parseBMF";
+import parseRLE from "commodetto/parseRLE";
 import Battery from "embedded:sensor/Battery";
 import Health from "pebble/health";
 import Message from "pebble/message";
@@ -17,11 +19,6 @@ const green = render.makeColor(0, 170, 0);
 // pixel constants
 const margin = 8;
 
-// @ts-ignore: Poco accepts a numeric Resource ID at runtime
-const mainFont = new render.Font(4);
-// @ts-ignore: Poco accepts a numeric Resource ID at runtime
-const subFont = new render.Font(5);
-
 const DEFAULT_SETTINGS = {
     backgroundColor: { r: 0, g: 0, b: 0 },
     mainTextColor: { r: 255, g: 255, b: 255 },
@@ -31,7 +28,17 @@ const DEFAULT_SETTINGS = {
     isAnalog: false,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
-    showBatteryPercent: false
+    showBatteryPercent: false,
+    fonts: {
+      mainFont: {
+        name: "ShareTechMono-Regular",
+        size: 30
+      },
+      subFont: {
+        name: "ShareTechMono-Regular",
+        size: 18
+      }
+    }
 };
 let settings = loadSettings();
 
@@ -43,11 +50,14 @@ const HAND_CONFIG = {
 };
 
 // Dynamic colors and images per settings
-const batteryIcon = new Poco.PebbleBitmap(6);
+const batteryIcon = new Poco.PebbleBitmap(4);
 let backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
 let backgroundColor = render.makeColor(settings.backgroundColor.r, settings.backgroundColor.g, settings.backgroundColor.b);
 let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainTextColor.g, settings.mainTextColor.b);
 
+// Fonts
+const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
+const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
 // #endregion
 
 // #region Battery Info
@@ -64,6 +74,15 @@ batteryPercent = battery.sample().percent;
 // #endregion
 
 // #region Helper functions
+  // #region Font functions
+  // Load a custom font from BMF resources
+  function getFont(name, size) {
+      const font = parseBMF(new Resource(`${name}-${size}.fnt`));
+      font.bitmap = parseRLE(new Resource(`${name}-${size}-alpha.bm4`));
+      return font;
+  }
+  // #endregion
+
   // #region Common functions
   function updateDisplayConfig() {
       // Colors
