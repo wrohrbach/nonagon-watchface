@@ -138,7 +138,7 @@ batteryPercent = battery.sample().percent;
     const hour = now.getHours();
     const isOvernight = hour >= 22 || hour < 6;
     const isLowBattery = batteryPercent <= 20;
-    return isLowBattery || isOvernight || !settings.isAnalog;
+    return isLowBattery || isOvernight;
   }
 
   function getStepCount() {
@@ -225,11 +225,28 @@ batteryPercent = battery.sample().percent;
 // #endregion
 
 let lastDate = new Date();
+let activeTickEvent;
+
+function updateTickSubscription(now) {
+  const needsSecondTicks = settings.isAnalog &&
+    settings.showSeconds &&
+    !isBatterySaverActive(now);
+  const nextTickEvent = needsSecondTicks ? "secondchange" : "minutechange";
+
+  if (nextTickEvent === activeTickEvent) return;
+
+  if (activeTickEvent) {
+    watch.removeEventListener(activeTickEvent, draw);
+  }
+  watch.addEventListener(nextTickEvent, draw);
+  activeTickEvent = nextTickEvent;
+}
 
 function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
 
+  updateTickSubscription(now);
   const saverActive = isBatterySaverActive(now);
 
   let hours = now.getHours();
@@ -241,9 +258,6 @@ function draw(event) {
 
   const minutes = now.getMinutes();
   const seconds = now.getSeconds();
-
-  // In battery-saver mode, ignore ticks except at the top of each minute (0s)
-  if ((saverActive || !settings.showSeconds) && event && seconds !== 0) return;
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dateText = `${days[now.getDay()]} ${now.getDate()}`;
@@ -359,5 +373,4 @@ function draw(event) {
   render.end();
 }
 
-watch.addEventListener("secondchange", draw);
 draw();
