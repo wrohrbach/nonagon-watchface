@@ -331,8 +331,8 @@ function draw(event) {
 
     // 5. Crisp circular center hub
     render.drawCircle(black, cx, cy, 6, 0, 360);
-    render.drawCircle(HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
-    render.drawCircle(black, cx, cy, 3, 0, 360);
+    render.drawCircle(HAND_CONFIG.second.color, cx, cy, 5, 0, 360);
+    render.drawCircle(backgroundColor, cx, cy, 3, 0, 360);
   }
   else
   {
