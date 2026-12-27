@@ -1,10 +1,10 @@
 interface PebbleWatch {
   addEventListener(
-    event: 'secondchange' | 'minutechange' | 'hourchange' | 'daychange' | 'battery' | 'tap' | 'focus',
+    event: 'secondchange' | 'minutechange' | 'hourchange' | 'daychange' | 'battery' | 'tap' | 'focus' | 'appmessage',
     callback: (event?: any) => void
   ): void;
   removeEventListener(
-    event: 'secondchange' | 'minutechange' | 'hourchange' | 'daychange' | 'battery' | 'tap' | 'focus',
+    event: 'secondchange' | 'minutechange' | 'hourchange' | 'daychange' | 'battery' | 'tap' | 'focus' | 'appmessage',
     callback: (event?: any) => void
   ): void;
   [key: string]: any;
