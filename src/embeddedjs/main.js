@@ -38,6 +38,10 @@ const DEFAULT_SETTINGS = {
       subFont: {
         name: "ShareTechMono-Regular",
         size: 18
+      },
+      weatherFont: {
+        name: "weathericons-regular-webfont",
+        size: 20
       }
     }
 };
@@ -47,6 +51,8 @@ let lastStepCountMinute;
 let stepCountQueryFailed = false;
 let weatherTemperature = "--";
 let weatherConditionCode = 0;
+let weatherSunrise = 0;
+let weatherSunset = 0;
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
@@ -65,17 +71,17 @@ let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainText
 // Fonts
 const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
 const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
-const weatherFont = getFont("weathericons-regular-webfont", 18);
+const weatherFont = getFont(settings.fonts.weatherFont.name, settings.fonts.weatherFont.size);
 const weatherGlyphs = {
-  0: "\uF07B",
-  1: "\uF00D",
-  2: "\uF002",
-  3: "\uF013",
-  4: "\uF01C",
-  5: "\uF019",
-  6: "\uF01B",
-  7: "\uF01B",
-  8: "\uF017"
+  0: { day: "\uF07B", night: "\uF07B" },
+  1: { day: "\uF00D", night: "\uF02E" },
+  2: { day: "\uF002", night: "\uF081" },
+  3: { day: "\uF013", night: "\uF086" },
+  4: { day: "\uF00B", night: "\uF02B" },
+  5: { day: "\uF008", night: "\uF028" },
+  6: { day: "\uF00A", night: "\uF02A" },
+  7: { day: "\uF00A", night: "\uF02A" },
+  8: { day: "\uF006", night: "\uF026" }
 };
 // #endregion
 
@@ -170,6 +176,16 @@ isCharging = batterySample.charging === true;
       !isBatterySaverActive(now);
   }
 
+  function isNightTime(now) {
+    const nowSeconds = Math.floor(now.getTime() / 1000);
+    if (weatherSunrise > 0 && weatherSunset > weatherSunrise) {
+      return nowSeconds < weatherSunrise || nowSeconds >= weatherSunset;
+    }
+
+    const hour = now.getHours();
+    return hour < 6 || hour >= 18;
+  }
+
   function updateStepCount(now) {
     const minute = Math.floor(now.getTime() / 60000);
     if (minute === lastStepCountMinute) return;
@@ -227,7 +243,8 @@ isCharging = batterySample.charging === true;
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
           fonts: {
               mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
-              subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont")
+              subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont"),
+              weatherFont: normalizeFont(savedFonts.weatherFont, DEFAULT_SETTINGS.fonts.weatherFont, "weatherFont")
           }
       };
   }
@@ -265,7 +282,7 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "WeatherTemperature", "WeatherConditionCode"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
     onReadable() {
       const msg = this.read();
         
@@ -319,6 +336,16 @@ isCharging = batterySample.charging === true;
         const conditionCode = msg.get("WeatherConditionCode");
         if (Number.isInteger(conditionCode) && conditionCode >= 0 && conditionCode <= 8) {
             weatherConditionCode = conditionCode;
+        }
+
+        const sunrise = msg.get("WeatherSunrise");
+        if (Number.isInteger(sunrise) && sunrise >= 0) {
+            weatherSunrise = sunrise;
+        }
+
+        const sunset = msg.get("WeatherSunset");
+        if (Number.isInteger(sunset) && sunset >= 0) {
+            weatherSunset = sunset;
         }
 
         saveSettings();
@@ -380,7 +407,8 @@ function draw(event) {
   render.drawBitmap(backgroundImage, bgX, bgY);
 
   // 3. Weather (top left), Date (bottom right), Steps (bottom left), Battery (top right)
-  const weatherIcon = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
+  const conditionGlyphs = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
+  const weatherIcon = isNightTime(now) ? conditionGlyphs.night : conditionGlyphs.day;
   const weatherTemperatureX = margin + render.getTextWidth(weatherIcon, weatherFont) + 4;
   render.drawText(weatherIcon, weatherFont, black, margin + 1, margin + 1);
   render.drawText(weatherIcon, weatherFont, mainTextColor, margin, margin);

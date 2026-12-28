@@ -40,7 +40,9 @@
       "MinuteHandColor",
       "SecondHandColor",
       "WeatherTemperature",
-      "WeatherConditionCode"
+      "WeatherConditionCode",
+      "WeatherSunrise",
+      "WeatherSunset"
     ],
     "resources": {
       "media": [

@@ -1,5 +1,5 @@
 const WEATHER_SOURCE = { category: "weather", item: "location" };
-const WEATHER_PROPERTIES = ["temperature", "condition_code"];
+const WEATHER_PROPERTIES = ["temperature", "condition_code", "sunrise", "sunset"];
 const CONDITIONS = {
     sun: 1,
     partly_cloudy: 2,
@@ -18,16 +18,27 @@ function messageForWeather(envelope) {
         properties.temperature.numericValue;
     const condition = properties && properties.condition_code &&
         properties.condition_code.longText && properties.condition_code.longText.text;
+    const sunrise = properties && properties.sunrise &&
+        properties.sunrise.timestamp && properties.sunrise.timestamp.value;
+    const sunset = properties && properties.sunset &&
+        properties.sunset.timestamp && properties.sunset.timestamp.value;
 
     if (!temperature || typeof temperature.value !== "number" ||
         (temperature.unit !== "°C" && temperature.unit !== "°F")) {
-        return { WeatherTemperature: "--", WeatherConditionCode: 0 };
+        return {
+            WeatherTemperature: "--",
+            WeatherConditionCode: 0,
+            WeatherSunrise: 0,
+            WeatherSunset: 0
+        };
     }
 
     const conditionCode = CONDITIONS[condition] || 0;
     return {
         WeatherTemperature: `${Math.round(temperature.value)}${temperature.unit}`,
-        WeatherConditionCode: conditionCode
+        WeatherConditionCode: conditionCode,
+        WeatherSunrise: Number.isInteger(sunrise) && sunrise > 0 ? sunrise : 0,
+        WeatherSunset: Number.isInteger(sunset) && sunset > 0 ? sunset : 0
     };
 }
 
