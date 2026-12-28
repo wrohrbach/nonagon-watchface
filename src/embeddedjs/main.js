@@ -27,6 +27,8 @@ const DEFAULT_SETTINGS = {
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
     showSeconds: true,
+    hourHandWidth: 2,
+    minuteHandWidth: 3,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
@@ -56,8 +58,8 @@ let weatherSunset = 0;
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
-  hour:   { lengthRatio: 0.56, width: 2, tailLength: 12, color: render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b) },
-  minute: { lengthRatio: 0.84, width: 3, tailLength: 12, color: render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b) },
+  hour:   { lengthRatio: 0.56, width: settings.hourHandWidth, tailLength: 12, color: render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b) },
+  minute: { lengthRatio: 0.84, width: settings.minuteHandWidth, tailLength: 12, color: render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b) },
   second: { lengthRatio: 0.90, width: 1, tailLength: 16, color: render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b) }
 };
 
@@ -121,22 +123,25 @@ isCharging = batterySample.charging === true;
       HAND_CONFIG.hour.color = render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b);
       HAND_CONFIG.minute.color = render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b);
       HAND_CONFIG.second.color = render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b);
+      HAND_CONFIG.hour.width = settings.hourHandWidth;
+      HAND_CONFIG.minute.width = settings.minuteHandWidth;
 
       // Images
       backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
     }
 
-  // Draw a crisp bar hand with a 1px black border around all sides
+  // Draw a crisp hand with a 1px black border around all sides
   function drawHand(centerX, centerY, angleRadians, length, width, tailLength, color) {
+    const pointLength = width >= 3 ? width / 2 : 0;
     // 1. Solid black border (+2px wider, +1px longer on tip and tail)
-    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black);
+    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black, pointLength);
 
-    // 2. Crisp inner bar
-    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color);
+    // 2. Crisp inner hand
+    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength);
   }
 
-  // Helper: draw a crisp bar of exact pixel width using parallel native drawLine passes
-  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color) {
+  // Draw a hand body and, when requested, a tapered point at its tip.
+  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength) {
     const sinAngle = Math.sin(angleRadians);
     const cosAngle = Math.cos(angleRadians);
     const perpendicularX = cosAngle;
@@ -144,8 +149,9 @@ isCharging = batterySample.charging === true;
 
     const tailX = centerX - sinAngle * tailLength;
     const tailY = centerY + cosAngle * tailLength;
-    const tipX = centerX + sinAngle * length;
-    const tipY = centerY - cosAngle * length;
+    const bodyLength = length - pointLength;
+    const tipBaseX = centerX + sinAngle * bodyLength;
+    const tipBaseY = centerY - cosAngle * bodyLength;
 
     // Step by 0.5px increments across the width so diagonal angles never leave gaps
     const halfWidth = (width - 1) / 2;
@@ -155,8 +161,25 @@ isCharging = batterySample.charging === true;
       render.drawLine(
         Math.round(tailX + offsetX),
         Math.round(tailY + offsetY),
-        Math.round(tipX + offsetX),
-        Math.round(tipY + offsetY),
+        Math.round(tipBaseX + offsetX),
+        Math.round(tipBaseY + offsetY),
+        color
+      );
+    }
+
+    if (pointLength <= 0) return;
+
+    const pointSteps = Math.ceil(pointLength * 2);
+    for (let step = 1; step <= pointSteps; step++) {
+      const distance = (pointLength * step) / pointSteps;
+      const sliceHalfWidth = halfWidth * (1 - distance / pointLength);
+      const sliceCenterX = tipBaseX + sinAngle * distance;
+      const sliceCenterY = tipBaseY - cosAngle * distance;
+      render.drawLine(
+        Math.round(sliceCenterX - perpendicularX * sliceHalfWidth),
+        Math.round(sliceCenterY - perpendicularY * sliceHalfWidth),
+        Math.round(sliceCenterX + perpendicularX * sliceHalfWidth),
+        Math.round(sliceCenterY + perpendicularY * sliceHalfWidth),
         color
       );
     }
@@ -238,6 +261,8 @@ isCharging = batterySample.charging === true;
           secondHandColor: normalizeColor(saved.secondHandColor, DEFAULT_SETTINGS.secondHandColor, "secondHandColor"),
           isAnalog: normalizeBoolean(saved.isAnalog, DEFAULT_SETTINGS.isAnalog, "isAnalog"),
           showSeconds: normalizeBoolean(saved.showSeconds, DEFAULT_SETTINGS.showSeconds, "showSeconds"),
+          hourHandWidth: normalizeHandWidth(saved.hourHandWidth, DEFAULT_SETTINGS.hourHandWidth, "hourHandWidth"),
+          minuteHandWidth: normalizeHandWidth(saved.minuteHandWidth, DEFAULT_SETTINGS.minuteHandWidth, "minuteHandWidth"),
           use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
           showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
@@ -267,6 +292,13 @@ isCharging = batterySample.charging === true;
       return fallback;
   }
 
+  function normalizeHandWidth(value, fallback, name) {
+      if (value === undefined) return fallback;
+      if (Number.isInteger(value) && value >= 1 && value <= 12) return value;
+      console.log(`Invalid saved setting '${name}'; using default`);
+      return fallback;
+  }
+
   function normalizeFont(value, fallback, name) {
       if (value === undefined) return { ...fallback };
       if (value && typeof value === "object" &&
@@ -282,7 +314,7 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth", "MinuteHandWidth", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
     onReadable() {
       const msg = this.read();
         
@@ -326,6 +358,16 @@ isCharging = batterySample.charging === true;
         const ss = msg.get("SecondHandColor");
         if (ss !== undefined) {
             settings.secondHandColor = { r: (ss >> 16) & 0xFF, g: (ss >> 8) & 0xFF, b: ss & 0xFF };
+        }
+
+        const hourHandWidth = msg.get("HourHandWidth");
+        if (Number.isInteger(hourHandWidth) && hourHandWidth >= 1 && hourHandWidth <= 12) {
+            settings.hourHandWidth = hourHandWidth;
+        }
+
+        const minuteHandWidth = msg.get("MinuteHandWidth");
+        if (Number.isInteger(minuteHandWidth) && minuteHandWidth >= 1 && minuteHandWidth <= 12) {
+            settings.minuteHandWidth = minuteHandWidth;
         }
 
         const temperature = msg.get("WeatherTemperature");
