@@ -73,6 +73,16 @@ module.exports = [
         defaultValue: 3
       },
       {
+        type: "slider",
+        messageKey: "SecondHandWidth",
+        label: "Second Hand Width",
+        description: "Width in pixels; widths of 3 have a pointed tip.",
+        min: 1,
+        max: 3,
+        step: 1,
+        defaultValue: 3
+      },
+      {
         type: "color",
         messageKey: "HourHandColor",
         defaultValue: "0xFFFFFF",

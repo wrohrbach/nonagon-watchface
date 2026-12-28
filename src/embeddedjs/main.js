@@ -29,6 +29,7 @@ const DEFAULT_SETTINGS = {
     showSeconds: true,
     hourHandWidth: 2,
     minuteHandWidth: 3,
+    secondHandWidth: 1,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
@@ -60,7 +61,7 @@ let weatherSunset = 0;
 const HAND_CONFIG = {
   hour:   { lengthRatio: 0.56, width: settings.hourHandWidth, tailLength: 12, color: render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b) },
   minute: { lengthRatio: 0.84, width: settings.minuteHandWidth, tailLength: 12, color: render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b) },
-  second: { lengthRatio: 0.90, width: 1, tailLength: 16, color: render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b) }
+  second: { lengthRatio: 0.90, width: settings.secondHandWidth, tailLength: 16, color: render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b) }
 };
 
 // Dynamic colors and images per settings
@@ -125,6 +126,7 @@ isCharging = batterySample.charging === true;
       HAND_CONFIG.second.color = render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b);
       HAND_CONFIG.hour.width = settings.hourHandWidth;
       HAND_CONFIG.minute.width = settings.minuteHandWidth;
+      HAND_CONFIG.second.width = settings.secondHandWidth;
 
       // Images
       backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
@@ -263,6 +265,7 @@ isCharging = batterySample.charging === true;
           showSeconds: normalizeBoolean(saved.showSeconds, DEFAULT_SETTINGS.showSeconds, "showSeconds"),
           hourHandWidth: normalizeHandWidth(saved.hourHandWidth, DEFAULT_SETTINGS.hourHandWidth, "hourHandWidth"),
           minuteHandWidth: normalizeHandWidth(saved.minuteHandWidth, DEFAULT_SETTINGS.minuteHandWidth, "minuteHandWidth"),
+          secondHandWidth: normalizeHandWidth(saved.secondHandWidth, DEFAULT_SETTINGS.secondHandWidth, "secondHandWidth", 3),
           use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
           showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
@@ -292,9 +295,9 @@ isCharging = batterySample.charging === true;
       return fallback;
   }
 
-  function normalizeHandWidth(value, fallback, name) {
+  function normalizeHandWidth(value, fallback, name, maxWidth = 12) {
       if (value === undefined) return fallback;
-      if (Number.isInteger(value) && value >= 1 && value <= 12) return value;
+      if (Number.isInteger(value) && value >= 1 && value <= maxWidth) return value;
       console.log(`Invalid saved setting '${name}'; using default`);
       return fallback;
   }
@@ -314,7 +317,7 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth", "MinuteHandWidth", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth", "MinuteHandWidth", "SecondHandWidth", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
     onReadable() {
       const msg = this.read();
         
@@ -368,6 +371,11 @@ isCharging = batterySample.charging === true;
         const minuteHandWidth = msg.get("MinuteHandWidth");
         if (Number.isInteger(minuteHandWidth) && minuteHandWidth >= 1 && minuteHandWidth <= 12) {
             settings.minuteHandWidth = minuteHandWidth;
+        }
+
+        const secondHandWidth = msg.get("SecondHandWidth");
+        if (Number.isInteger(secondHandWidth) && secondHandWidth >= 1 && secondHandWidth <= 3) {
+            settings.secondHandWidth = secondHandWidth;
         }
 
         const temperature = msg.get("WeatherTemperature");

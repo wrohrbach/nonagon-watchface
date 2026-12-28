@@ -41,6 +41,7 @@
       "SecondHandColor",
       "HourHandWidth",
       "MinuteHandWidth",
+      "SecondHandWidth",
       "WeatherTemperature",
       "WeatherConditionCode",
       "WeatherSunrise",
