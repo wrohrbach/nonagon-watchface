@@ -55,6 +55,7 @@ const HAND_CONFIG = {
 
 // Dynamic colors and images per settings
 const batteryIcon = new Poco.PebbleBitmap(4);
+const chargingBatteryIcon = new Poco.PebbleBitmap(5);
 let backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
 let backgroundColor = render.makeColor(settings.backgroundColor.r, settings.backgroundColor.g, settings.backgroundColor.b);
 let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainTextColor.g, settings.mainTextColor.b);
@@ -66,15 +67,20 @@ const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size
 
 // #region Battery Info
 let batteryPercent = 100;
+let isCharging = false;
 
 const battery = new Battery({
     onSample() {
-        batteryPercent = this.sample().percent;
+    const sample = this.sample();
+    batteryPercent = sample.percent;
+    isCharging = sample.charging === true;
         draw();
     }
 });
 
-batteryPercent = battery.sample().percent;
+const batterySample = battery.sample();
+batteryPercent = batterySample.percent;
+isCharging = batterySample.charging === true;
 // #endregion
 
 // #region Helper functions
@@ -362,10 +368,11 @@ function draw(event) {
   render.drawText(stepsText, subFont, mainTextColor, stepsX, dateY);
 
   if (settings.showBatteryIcon) {
-    const batX = render.width - margin - batteryIcon.width;
+    const activeBatteryIcon = isCharging ? chargingBatteryIcon : batteryIcon;
+    const batX = render.width - margin - activeBatteryIcon.width;
     const batY = margin;
-    const barWidth = batteryIcon.width - 8;
-    const barHeight = batteryIcon.height - 4;
+    const barWidth = activeBatteryIcon.width - 8;
+    const barHeight = activeBatteryIcon.height - 4;
     
     // Choose color based on battery level
     let barColor;
@@ -382,7 +389,7 @@ function draw(event) {
     const fillWidth = Math.max(Math.floor((batteryPercent * barWidth) / 100), 2);
     render.fillRectangle(barColor, batX + 3, batY + 1, fillWidth, barHeight);
 
-    render.drawBitmap(batteryIcon, batX, batY);
+    render.drawBitmap(activeBatteryIcon, batX, batY);
   } else {  
     
     const batteryText = `${batteryPercent}%`;

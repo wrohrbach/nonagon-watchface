@@ -55,6 +55,11 @@
           "type": "bitmap",
           "name": "BATTERY_ICON",
           "file": "images/battery_icon.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "BATTERY_ICON_CHARGING",
+          "file": "images/battery_icon_charging.png"
         }
       ]
     }
