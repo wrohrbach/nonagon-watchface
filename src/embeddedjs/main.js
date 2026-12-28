@@ -30,6 +30,15 @@ const DEFAULT_SETTINGS = {
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
+    showWeather: true,
+    weatherLocationMode: "current",
+    weatherLocation: "",
+    weatherUnit: "F",
+    weatherRefreshMinutes: 30,
+    weatherTemperature: null,
+    weatherCondition: null,
+    weatherUpdatedMinutes: 0,
+    weatherIsDay: true,
     fonts: {
       mainFont: {
         name: "ShareTechMono-Regular",
@@ -45,6 +54,16 @@ let settings = loadSettings();
 let stepCount = null;
 let lastStepCountMinute;
 let stepCountQueryFailed = false;
+let lastWeatherRequestAt = 0;
+let pendingWeatherRequest;
+
+const MESSAGE_KEYS = [
+  "BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds",
+  "HourHandColor", "MinuteHandColor", "SecondHandColor", "ShowWeather",
+  "WeatherLocationMode", "WeatherLocation", "WeatherUnit", "WeatherRefreshMinutes",
+  "WeatherRequest", "WeatherTemperature", "WeatherCondition", "WeatherUpdatedMinutes",
+  "WeatherIsDay"
+];
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
@@ -156,6 +175,21 @@ isCharging = batterySample.charging === true;
       !isBatterySaverActive(now);
   }
 
+    function requestWeather(now, force = false) {
+      if (!settings.showWeather) return;
+
+      const currentTime = now.getTime();
+      if (!force && currentTime - lastWeatherRequestAt < settings.weatherRefreshMinutes * 60000) return;
+      lastWeatherRequestAt = currentTime;
+
+      pendingWeatherRequest = new Map([
+        ["WeatherRequest", 1],
+        ["WeatherLocationMode", settings.weatherLocationMode],
+        ["WeatherLocation", settings.weatherLocation],
+        ["WeatherUnit", settings.weatherUnit]
+      ]);
+    }
+
   function updateStepCount(now) {
     const minute = Math.floor(now.getTime() / 60000);
     if (minute === lastStepCountMinute) return;
@@ -211,6 +245,19 @@ isCharging = batterySample.charging === true;
           use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
           showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
+            showWeather: normalizeBoolean(saved.showWeather, DEFAULT_SETTINGS.showWeather, "showWeather"),
+            weatherLocationMode: saved.weatherLocationMode === "saved" ? "saved" : "current",
+            weatherLocation: typeof saved.weatherLocation === "string" ? saved.weatherLocation.slice(0, 24) : "",
+            weatherUnit: saved.weatherUnit === "C" ? "C" : "F",
+            weatherRefreshMinutes: [15, 30, 60].includes(Number(saved.weatherRefreshMinutes))
+              ? Number(saved.weatherRefreshMinutes)
+              : DEFAULT_SETTINGS.weatherRefreshMinutes,
+            weatherTemperature: Number.isInteger(saved.weatherTemperature) ? saved.weatherTemperature : null,
+            weatherCondition: Number.isInteger(saved.weatherCondition) && saved.weatherCondition >= 0 && saved.weatherCondition <= 5
+              ? saved.weatherCondition
+              : null,
+            weatherUpdatedMinutes: Number.isInteger(saved.weatherUpdatedMinutes) ? saved.weatherUpdatedMinutes : 0,
+            weatherIsDay: saved.weatherIsDay !== false,
           fonts: {
               mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
               subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont")
@@ -251,9 +298,15 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: MESSAGE_KEYS,
+    onWritable() {
+      if (!pendingWeatherRequest) return;
+      this.write(pendingWeatherRequest);
+      pendingWeatherRequest = undefined;
+    },
     onReadable() {
       const msg = this.read();
+      let weatherSettingsChanged = false;
         
         const bg = msg.get("BackgroundColor");
         if (bg !== undefined) {
@@ -268,6 +321,49 @@ isCharging = batterySample.charging === true;
         const sb = msg.get("ShowBatteryIcon");
         if (sb !== undefined) {
             settings.showBatteryIcon = sb === 1;
+        }
+
+        const showWeather = msg.get("ShowWeather");
+        if (showWeather !== undefined) {
+          settings.showWeather = showWeather === 1;
+          weatherSettingsChanged = true;
+        }
+
+        const locationMode = msg.get("WeatherLocationMode");
+        if (locationMode !== undefined) {
+          settings.weatherLocationMode = locationMode === "saved" ? "saved" : "current";
+          weatherSettingsChanged = true;
+        }
+
+        const location = msg.get("WeatherLocation");
+        if (location !== undefined) {
+            settings.weatherLocation = typeof location === "string" ? location.slice(0, 24) : "";
+          weatherSettingsChanged = true;
+        }
+
+        const unit = msg.get("WeatherUnit");
+        if (unit !== undefined) {
+          settings.weatherUnit = unit === "C" ? "C" : "F";
+          weatherSettingsChanged = true;
+        }
+
+        const refreshMinutes = Number(msg.get("WeatherRefreshMinutes"));
+        if ([15, 30, 60].includes(refreshMinutes)) {
+          settings.weatherRefreshMinutes = refreshMinutes;
+          weatherSettingsChanged = true;
+        }
+
+        const weatherTemperature = msg.get("WeatherTemperature");
+        const weatherCondition = msg.get("WeatherCondition");
+        const weatherUpdatedMinutes = msg.get("WeatherUpdatedMinutes");
+        const weatherIsDay = msg.get("WeatherIsDay");
+        if (Number.isInteger(weatherTemperature) && Number.isInteger(weatherCondition) &&
+          weatherCondition >= 0 && weatherCondition <= 5 && Number.isInteger(weatherUpdatedMinutes) &&
+          (weatherIsDay === 0 || weatherIsDay === 1)) {
+          settings.weatherTemperature = weatherTemperature;
+          settings.weatherCondition = weatherCondition;
+          settings.weatherUpdatedMinutes = weatherUpdatedMinutes;
+            settings.weatherIsDay = weatherIsDay === 1;
         }
 
         const ia = msg.get("IsAnalog");
@@ -299,6 +395,7 @@ isCharging = batterySample.charging === true;
 
         saveSettings();
         updateDisplayConfig();
+        if (weatherSettingsChanged && settings.showWeather) requestWeather(new Date(), true);
         draw();
     }
   });
@@ -325,6 +422,7 @@ function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
 
+  requestWeather(now);
   updateStepCount(now);
   updateTickSubscription(now);
   const saverActive = isBatterySaverActive(now);
@@ -366,6 +464,23 @@ function draw(event) {
   const stepsX = margin;
   render.drawText(stepsText, subFont, black, stepsX + 1, dateY + 1);
   render.drawText(stepsText, subFont, mainTextColor, stepsX, dateY);
+
+  if (settings.showWeather && settings.weatherTemperature !== null && settings.weatherCondition !== null) {
+    const ageMinutes = Math.floor(now.getTime() / 60000) - settings.weatherUpdatedMinutes;
+    const isWeatherStale = ageMinutes > Math.max(settings.weatherRefreshMinutes * 2, 60);
+    const weatherColor = isWeatherStale ? amber : mainTextColor;
+    const weatherX = margin;
+    const weatherY = margin;
+    const weatherText = `${settings.weatherTemperature}${settings.weatherUnit}${isWeatherStale ? "!" : ""}`;
+
+    if (settings.weatherCondition === 0 && !settings.weatherIsDay) {
+      drawMoonIcon(weatherX, weatherY, weatherColor);
+    } else {
+      drawWeatherIcon(settings.weatherCondition, weatherX, weatherY, weatherColor);
+    }
+    render.drawText(weatherText, subFont, black, weatherX + 21, weatherY + 1);
+    render.drawText(weatherText, subFont, weatherColor, weatherX + 20, weatherY);
+  }
 
   if (settings.showBatteryIcon) {
     const activeBatteryIcon = isCharging ? chargingBatteryIcon : batteryIcon;
@@ -453,6 +568,56 @@ function draw(event) {
   }
 
   render.end();
+}
+
+function drawWeatherIcon(condition, x, y, color) {
+  if (condition === 0) {
+    render.drawCircle(color, x + 8, y + 8, 3, 0, 360);
+    render.drawLine(x + 8, y, x + 8, y + 3, color, 1);
+    render.drawLine(x + 8, y + 13, x + 8, y + 16, color, 1);
+    render.drawLine(x, y + 8, x + 3, y + 8, color, 1);
+    render.drawLine(x + 13, y + 8, x + 16, y + 8, color, 1);
+    render.drawLine(x + 2, y + 2, x + 4, y + 4, color, 1);
+    render.drawLine(x + 12, y + 12, x + 14, y + 14, color, 1);
+    render.drawLine(x + 12, y + 4, x + 14, y + 2, color, 1);
+    render.drawLine(x + 2, y + 14, x + 4, y + 12, color, 1);
+    return;
+  }
+
+  render.drawCircle(color, x + 5, y + 8, 3, 180, 360);
+  render.drawCircle(color, x + 9, y + 6, 4, 180, 360);
+  render.drawCircle(color, x + 13, y + 8, 3, 180, 360);
+  render.drawLine(x + 2, y + 8, x + 16, y + 8, color, 1);
+
+  if (condition === 2) {
+    render.drawLine(x + 5, y + 10, x + 4, y + 14, color, 1);
+    render.drawLine(x + 10, y + 10, x + 9, y + 14, color, 1);
+    render.drawLine(x + 14, y + 10, x + 13, y + 14, color, 1);
+  } else if (condition === 3) {
+    render.drawLine(x + 5, y + 11, x + 5, y + 15, color, 1);
+    render.drawLine(x + 3, y + 13, x + 7, y + 13, color, 1);
+    render.drawLine(x + 10, y + 11, x + 10, y + 15, color, 1);
+    render.drawLine(x + 8, y + 13, x + 12, y + 13, color, 1);
+  } else if (condition === 4) {
+    render.drawLine(x + 10, y + 10, x + 7, y + 13, color, 1);
+    render.drawLine(x + 7, y + 13, x + 10, y + 13, color, 1);
+    render.drawLine(x + 10, y + 13, x + 8, y + 16, color, 1);
+  } else if (condition === 5) {
+    render.drawLine(x + 3, y + 11, x + 15, y + 11, color, 1);
+    render.drawLine(x + 1, y + 14, x + 13, y + 14, color, 1);
+  }
+}
+
+function drawMoonIcon(x, y, color) {
+  const points = [
+    [11, 1], [7, 2], [4, 5], [2, 8], [4, 11], [7, 14],
+    [11, 15], [9, 12], [8, 9], [8, 7], [9, 4], [11, 1]
+  ];
+  for (let index = 0; index < points.length - 1; index++) {
+    const start = points[index];
+    const end = points[index + 1];
+    render.drawLine(x + start[0], y + start[1], x + end[0], y + end[1], color, 1);
+  }
 }
 
 draw();

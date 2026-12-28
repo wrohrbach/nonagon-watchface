@@ -20,6 +20,23 @@
       "health",
       "configurable"
     ],
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "open-meteo.com"
+          ]
+        },
+        "reason": "To retrieve current weather from Open-Meteo.",
+        "required": false
+      },
+      {
+        "name": "Location",
+        "reason": "To get weather for your current location.",
+        "required": false
+      }
+    ],
     "watchapp": {
       "watchface": true
     },
@@ -31,7 +48,17 @@
       "ShowSeconds",
       "HourHandColor",
       "MinuteHandColor",
-      "SecondHandColor"
+      "SecondHandColor",
+      "ShowWeather",
+      "WeatherLocationMode",
+      "WeatherLocation",
+      "WeatherUnit",
+      "WeatherRefreshMinutes",
+      "WeatherRequest",
+      "WeatherTemperature",
+      "WeatherCondition",
+      "WeatherUpdatedMinutes",
+      "WeatherIsDay"
     ],
     "resources": {
       "media": [

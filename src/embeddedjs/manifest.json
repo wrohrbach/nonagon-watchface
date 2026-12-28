@@ -6,6 +6,11 @@
   "modules": {
     "*": "./main.js"
   },
+  "creation": {
+    "heap": {
+      "initial": 4096
+    }
+  },
   "resources": {
     "*-alpha": [
       {
@@ -18,7 +23,7 @@
         "source": "./assets/ShareTechMono-Regular",
         "size": 18,
         "monochrome": true,
-	    	"characters": "0123456789%SunMonTueWedThuFriSat -"
+        "characters": "0123456789%SunMonTueWedThuFriSat -FC!"
       }
     ]
   }
