@@ -16,6 +16,13 @@ pebble install --phone <ip>           # install to a paired phone
 Alloy targets the modern Pebble hardware: **emery** (Pebble Time 2) and
 **gabbro** (Pebble Round 2). Other platforms are currently not supported.
 
+## Weather
+
+The watchface subscribes to the Pebble app's `weather/location` plugin source
+and shows its current temperature and condition icon. The Pebble app must support
+plugins and have a weather plugin enabled; location access may be requested by
+the app. If no plugin data is available, the face displays `--`.
+
 ## Project layout
 
 ```

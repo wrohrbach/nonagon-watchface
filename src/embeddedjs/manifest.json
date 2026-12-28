@@ -18,7 +18,13 @@
         "source": "./assets/ShareTechMono-Regular",
         "size": 18,
         "monochrome": true,
-	    	"characters": "0123456789%SunMonTueWedThuFriSat -"
+        "characters": "0123456789%SunMonTueWedThuFriSat -°CF"
+      },
+      {
+        "source": "./assets/weathericons-regular-webfont",
+        "size": 18,
+        "monochrome": true,
+        "characters": "\uF00D\uF002\uF013\uF01C\uF019\uF01B\uF017\uF07B"
       }
     ]
   }

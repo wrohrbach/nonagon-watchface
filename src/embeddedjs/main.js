@@ -45,6 +45,8 @@ let settings = loadSettings();
 let stepCount = null;
 let lastStepCountMinute;
 let stepCountQueryFailed = false;
+let weatherTemperature = "--";
+let weatherConditionCode = 0;
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
@@ -63,6 +65,18 @@ let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainText
 // Fonts
 const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
 const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
+const weatherFont = getFont("weathericons-regular-webfont", 18);
+const weatherGlyphs = {
+  0: "\uF07B",
+  1: "\uF00D",
+  2: "\uF002",
+  3: "\uF013",
+  4: "\uF01C",
+  5: "\uF019",
+  6: "\uF01B",
+  7: "\uF01B",
+  8: "\uF017"
+};
 // #endregion
 
 // #region Battery Info
@@ -251,7 +265,7 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "WeatherTemperature", "WeatherConditionCode"],
     onReadable() {
       const msg = this.read();
         
@@ -295,6 +309,16 @@ isCharging = batterySample.charging === true;
         const ss = msg.get("SecondHandColor");
         if (ss !== undefined) {
             settings.secondHandColor = { r: (ss >> 16) & 0xFF, g: (ss >> 8) & 0xFF, b: ss & 0xFF };
+        }
+
+        const temperature = msg.get("WeatherTemperature");
+        if (typeof temperature === "string") {
+            weatherTemperature = temperature;
+        }
+
+        const conditionCode = msg.get("WeatherConditionCode");
+        if (Number.isInteger(conditionCode) && conditionCode >= 0 && conditionCode <= 8) {
+            weatherConditionCode = conditionCode;
         }
 
         saveSettings();
@@ -355,7 +379,14 @@ function draw(event) {
   const bgY = Math.round((render.height - backgroundImage.height) / 2) - 3;
   render.drawBitmap(backgroundImage, bgX, bgY);
 
-  // 3. Date (bottom right), Steps (bottom left), Battery (top right)
+  // 3. Weather (top left), Date (bottom right), Steps (bottom left), Battery (top right)
+  const weatherIcon = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
+  const weatherTemperatureX = margin + render.getTextWidth(weatherIcon, weatherFont) + 4;
+  render.drawText(weatherIcon, weatherFont, black, margin + 1, margin + 1);
+  render.drawText(weatherIcon, weatherFont, mainTextColor, margin, margin);
+  render.drawText(weatherTemperature, subFont, black, weatherTemperatureX + 1, margin + 1);
+  render.drawText(weatherTemperature, subFont, mainTextColor, weatherTemperatureX, margin);
+
   const dateWidth = render.getTextWidth(dateText, subFont);
   const dateX = render.width - (dateWidth + margin); 
   const dateY = render.height - (subFont.height + margin - 2);
