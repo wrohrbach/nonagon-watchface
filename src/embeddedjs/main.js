@@ -42,6 +42,9 @@ const DEFAULT_SETTINGS = {
     }
 };
 let settings = loadSettings();
+let stepCount = null;
+let lastStepCountMinute;
+let stepCountQueryFailed = false;
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
@@ -141,11 +144,26 @@ batteryPercent = battery.sample().percent;
     return isLowBattery || isOvernight;
   }
 
-  function getStepCount() {
+  function shouldShowSecondHand(now) {
+    return settings.isAnalog &&
+      settings.showSeconds &&
+      !isBatterySaverActive(now);
+  }
+
+  function updateStepCount(now) {
+    const minute = Math.floor(now.getTime() / 60000);
+    if (minute === lastStepCountMinute) return;
+    lastStepCountMinute = minute;
+
     try {
-      return Health.metric.query({ metric: "step count" }) ?? 0;
-    } catch {
-      return 0;
+      stepCount = Health.metric.query({ metric: "step count" }) ?? 0;
+      stepCountQueryFailed = false;
+    } catch (error) {
+      stepCount = null;
+      if (!stepCountQueryFailed) {
+        console.log("Failed to query step count:", error);
+      }
+      stepCountQueryFailed = true;
     }
   }
   // #endregion
@@ -153,15 +171,73 @@ batteryPercent = battery.sample().percent;
   // #region Settings
 
   function loadSettings() {
-      const stored = localStorage.getItem("settings");
-      if (stored) {
-          try {
-              return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
-          } catch (e) {
-              console.log("Failed to parse settings");
-          }
+      try {
+          const serialized = localStorage.getItem("settings");
+          if (!serialized) return normalizeSettings();
+          return normalizeSettings(JSON.parse(serialized));
+      } catch (error) {
+          console.log("Failed to load settings:", error);
+          return normalizeSettings();
       }
-      return { ...DEFAULT_SETTINGS };
+  }
+
+  function normalizeSettings(stored) {
+      if (stored !== undefined &&
+          (stored === null || typeof stored !== "object" || Array.isArray(stored))) {
+          console.log("Invalid saved settings; using defaults");
+          stored = {};
+      }
+
+      const saved = stored ?? {};
+      const savedFonts = saved.fonts && typeof saved.fonts === "object" && !Array.isArray(saved.fonts)
+          ? saved.fonts
+          : {};
+
+      return {
+          ...DEFAULT_SETTINGS,
+          backgroundColor: normalizeColor(saved.backgroundColor, DEFAULT_SETTINGS.backgroundColor, "backgroundColor"),
+          mainTextColor: normalizeColor(saved.mainTextColor, DEFAULT_SETTINGS.mainTextColor, "mainTextColor"),
+          hourHandColor: normalizeColor(saved.hourHandColor, DEFAULT_SETTINGS.hourHandColor, "hourHandColor"),
+          minuteHandColor: normalizeColor(saved.minuteHandColor, DEFAULT_SETTINGS.minuteHandColor, "minuteHandColor"),
+          secondHandColor: normalizeColor(saved.secondHandColor, DEFAULT_SETTINGS.secondHandColor, "secondHandColor"),
+          isAnalog: normalizeBoolean(saved.isAnalog, DEFAULT_SETTINGS.isAnalog, "isAnalog"),
+          showSeconds: normalizeBoolean(saved.showSeconds, DEFAULT_SETTINGS.showSeconds, "showSeconds"),
+          use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
+          showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
+          showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
+          fonts: {
+              mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
+              subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont")
+          }
+      };
+  }
+
+  function normalizeColor(value, fallback, name) {
+      if (value === undefined) return { ...fallback };
+      if (value && typeof value === "object" &&
+          ["r", "g", "b"].every(channel =>
+              Number.isInteger(value[channel]) && value[channel] >= 0 && value[channel] <= 255)) {
+          return { r: value.r, g: value.g, b: value.b };
+      }
+      console.log(`Invalid saved setting '${name}'; using default`);
+      return { ...fallback };
+  }
+
+  function normalizeBoolean(value, fallback, name) {
+      if (value === undefined) return fallback;
+      if (typeof value === "boolean") return value;
+      console.log(`Invalid saved setting '${name}'; using default`);
+      return fallback;
+  }
+
+  function normalizeFont(value, fallback, name) {
+      if (value === undefined) return { ...fallback };
+      if (value && typeof value === "object" &&
+          value.name === fallback.name && value.size === fallback.size) {
+          return { ...fallback };
+      }
+      console.log(`Invalid saved setting '${name}'; using default`);
+      return { ...fallback };
   }
 
   function saveSettings() {
@@ -228,10 +304,7 @@ let lastDate = new Date();
 let activeTickEvent;
 
 function updateTickSubscription(now) {
-  const needsSecondTicks = settings.isAnalog &&
-    settings.showSeconds &&
-    !isBatterySaverActive(now);
-  const nextTickEvent = needsSecondTicks ? "secondchange" : "minutechange";
+  const nextTickEvent = shouldShowSecondHand(now) ? "secondchange" : "minutechange";
 
   if (nextTickEvent === activeTickEvent) return;
 
@@ -246,8 +319,10 @@ function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
 
+  updateStepCount(now);
   updateTickSubscription(now);
   const saverActive = isBatterySaverActive(now);
+  const showSecondHand = shouldShowSecondHand(now);
 
   let hours = now.getHours();
   if (settings.isAnalog) {
@@ -258,6 +333,8 @@ function draw(event) {
 
   const minutes = now.getMinutes();
   const seconds = now.getSeconds();
+  const cx = render.width / 2;
+  const cy = render.height / 2;
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dateText = `${days[now.getDay()]} ${now.getDate()}`;
@@ -279,7 +356,7 @@ function draw(event) {
   render.drawText(dateText, subFont, black, dateX + 1, dateY + 1);
   render.drawText(dateText, subFont, mainTextColor, dateX, dateY);
 
-  const stepsText = `${getStepCount()}`;
+  const stepsText = stepCount === null ? "--" : `${stepCount}`;
   const stepsX = margin;
   render.drawText(stepsText, subFont, black, stepsX + 1, dateY + 1);
   render.drawText(stepsText, subFont, mainTextColor, stepsX, dateY);
@@ -302,8 +379,8 @@ function draw(event) {
     }
 
     // Draw filled portion
-    const fillWidth = ((batteryPercent * (barWidth)) / 100) | 0;
-    render.fillRectangle(barColor, batX + 2, batY + 1, fillWidth, barHeight);
+    const fillWidth = Math.max(Math.floor((batteryPercent * barWidth) / 100), 2);
+    render.fillRectangle(barColor, batX + 3, batY + 1, fillWidth, barHeight);
 
     render.drawBitmap(batteryIcon, batX, batY);
   } else {  
@@ -321,8 +398,6 @@ function draw(event) {
   if (settings.isAnalog) 
   {
     // Get center and max radius
-    const cx = render.width / 2;
-    const cy = render.height / 2;
     const maxRadius = Math.min(cx, cy);
 
     const secondAngle = (seconds / 60) * Math.PI * 2;
@@ -345,7 +420,7 @@ function draw(event) {
       HAND_CONFIG.minute.color
     );
 
-    if (!saverActive && settings.showSeconds) {
+    if (showSecondHand) {
         drawHand(
           cx, cy, secondAngle,
           maxRadius * HAND_CONFIG.second.lengthRatio,
@@ -357,7 +432,7 @@ function draw(event) {
 
     // 5. Crisp circular center hub
     render.drawCircle(black, cx, cy, 6, 0, 360);
-    render.drawCircle(settings.showSeconds ? HAND_CONFIG.second.color : HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
+    render.drawCircle(showSecondHand ? HAND_CONFIG.second.color : HAND_CONFIG.minute.color, cx, cy, 5, 0, 360);
     render.drawCircle(backgroundColor, cx, cy, 3, 0, 360);
   }
   else

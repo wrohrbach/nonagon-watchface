@@ -1,8 +1,13 @@
 #include <pebble.h>
 
+static Window *s_window;
+
 int main(void) {
-  Window *w = window_create();
-  window_stack_push(w, true);
+  s_window = window_create();
+  if (!s_window) {
+    return 1;
+  }
+  window_stack_push(s_window, true);
 
 #ifdef PBL_DEBUG
   // Built with `pebble build --debug`: enable the xsbug JavaScript debugger.
@@ -15,5 +20,5 @@ int main(void) {
   moddable_createMachine(NULL);
 #endif
 
-  window_destroy(w);
+  return 0;
 }

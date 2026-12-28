@@ -30,7 +30,7 @@ module.exports = [
         description: "Show battery level as an icon. Otherwise, battery level will be shown as percentage text."
       }
     ]
-  },,
+  },
   {
     type: "section",
     items: [

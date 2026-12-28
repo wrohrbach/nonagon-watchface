@@ -12,13 +12,13 @@
         "source": "./assets/ShareTechMono-Regular",
         "size": 30,
         "monochrome": true,
-		"characters": "0123456789:"
+    		"characters": "0123456789:"
       },
       {
         "source": "./assets/ShareTechMono-Regular",
         "size": 18,
         "monochrome": true,
-		"characters": "0123456789%SunMonTueWedThuFriSat "
+	    	"characters": "0123456789%SunMonTueWedThuFriSat -"
       }
     ]
   }
