@@ -421,14 +421,20 @@ let activeTickEvent;
 
 function updateTickSubscription(now) {
   const nextTickEvent = shouldShowSecondHand(now) ? "secondchange" : "minutechange";
-
   if (nextTickEvent === activeTickEvent) return;
 
-  if (activeTickEvent) {
-    watch.removeEventListener(activeTickEvent, draw);
+  if (!activeTickEvent) {
+    activeTickEvent = nextTickEvent;
+    watch.addEventListener(nextTickEvent, draw);
+    return;
   }
-  watch.addEventListener(nextTickEvent, draw);
+
+  const previousTickEvent = activeTickEvent;
   activeTickEvent = nextTickEvent;
+  setTimeout(() => {
+    watch.removeEventListener(previousTickEvent, draw);
+    watch.addEventListener(nextTickEvent, draw);
+  }, 0);
 }
 // #endregion
 
