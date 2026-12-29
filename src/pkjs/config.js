@@ -1,5 +1,5 @@
-const batterySaverTimeOptions = Array.from({ length: 96 }, (_, index) => {
-  const minutes = index * 15;
+const batterySaverTimeOptions = Array.from({ length: 24 }, (_, index) => {
+  const minutes = index * 60;
   const hoursText = Math.floor(minutes / 60).toString().padStart(2, "0");
   const minutesText = (minutes % 60).toString().padStart(2, "0");
   return {
@@ -157,7 +157,7 @@ module.exports = [
         serializeValueAs: "integer",
         defaultValue: "1320",
         label: "Start Time",
-        description: "Local time, in 15-minute increments.",
+        description: "Local time, in 60-minute increments.",
         options: batterySaverTimeOptions
       },
       {
