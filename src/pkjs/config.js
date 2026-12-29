@@ -1,3 +1,13 @@
+const batterySaverTimeOptions = Array.from({ length: 96 }, (_, index) => {
+  const minutes = index * 15;
+  const hoursText = Math.floor(minutes / 60).toString().padStart(2, "0");
+  const minutesText = (minutes % 60).toString().padStart(2, "0");
+  return {
+    label: `${hoursText}:${minutesText}`,
+    value: String(minutes)
+  };
+});
+
 module.exports = [
   {
     type: "heading",
@@ -99,6 +109,64 @@ module.exports = [
         messageKey: "SecondHandColor",
         defaultValue: "0xFFFFFF",
         label: "Second Hand Color"
+      }
+    ]
+  },
+  {
+    type: "section",
+    items: [
+      {
+        type: "heading",
+        defaultValue: "Battery Saver"
+      },
+      {
+        type: "text",
+        defaultValue: "Hides the analog second hand and updates once per minute when a selected trigger is active. Charging temporarily disables battery saver."
+      },
+      {
+        type: "toggle",
+        messageKey: "BatterySaverEnabled",
+        defaultValue: true,
+        label: "Enable Battery Saver"
+      },
+      {
+        type: "toggle",
+        messageKey: "BatterySaverBatteryTriggerEnabled",
+        defaultValue: true,
+        label: "Use Low-Battery Trigger"
+      },
+      {
+        type: "slider",
+        messageKey: "BatterySaverBatteryThreshold",
+        label: "Low-Battery Threshold",
+        description: "Activate at or below this battery level.",
+        min: 5,
+        max: 50,
+        step: 5,
+        defaultValue: 20
+      },
+      {
+        type: "toggle",
+        messageKey: "BatterySaverTimeTriggerEnabled",
+        defaultValue: true,
+        label: "Use Time Schedule"
+      },
+      {
+        type: "select",
+        messageKey: "BatterySaverStartTime",
+        serializeValueAs: "integer",
+        defaultValue: "1320",
+        label: "Start Time",
+        description: "Local time, in 15-minute increments.",
+        options: batterySaverTimeOptions
+      },
+      {
+        type: "select",
+        messageKey: "BatterySaverEndTime",
+        serializeValueAs: "integer",
+        defaultValue: "360",
+        label: "End Time",
+        options: batterySaverTimeOptions
       }
     ]
   },

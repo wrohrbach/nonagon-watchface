@@ -29,6 +29,15 @@ drizzle, sleet, hail, fog/mist/haze, smoke/smog, wind, and dust/sandstorms when
 the plugin provides matching text. If no plugin data is available, the face
 displays `--`.
 
+## Battery saver
+
+Battery saver hides the analog second hand and updates the face once per minute.
+It can be disabled globally, or activated by either of two independently
+configurable triggers: a low-battery threshold (default 20%) or a local-time
+window (default 22:00–06:00, selectable in 15-minute increments). Charging
+temporarily disables battery saver; if a trigger still applies after unplugging,
+the saver turns back on.
+
 ## Project layout
 
 ```
