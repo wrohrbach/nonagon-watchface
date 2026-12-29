@@ -1,13 +1,3 @@
-const batterySaverTimeOptions = Array.from({ length: 24 }, (_, index) => {
-  const minutes = index * 60;
-  const hoursText = Math.floor(minutes / 60).toString().padStart(2, "0");
-  const minutesText = (minutes % 60).toString().padStart(2, "0");
-  return {
-    label: `${hoursText}:${minutesText}`,
-    value: String(minutes)
-  };
-});
-
 module.exports = [
   {
     type: "heading",
@@ -60,7 +50,10 @@ module.exports = [
         messageKey: "ShowSeconds",
         label: "Show Seconds",
         description: "Show seconds. Currently only for showing the analog second hand.",
-        defaultValue: true
+        defaultValue: true,
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "slider",
@@ -70,7 +63,10 @@ module.exports = [
         min: 1,
         max: 12,
         step: 1,
-        defaultValue: 2
+        defaultValue: 2,
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "slider",
@@ -80,7 +76,10 @@ module.exports = [
         min: 1,
         max: 12,
         step: 1,
-        defaultValue: 3
+        defaultValue: 3,
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "slider",
@@ -90,25 +89,37 @@ module.exports = [
         min: 1,
         max: 3,
         step: 1,
-        defaultValue: 1
+        defaultValue: 1,
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "color",
         messageKey: "HourHandColor",
         defaultValue: "0xFFFFFF",
-        label: "Hour Hand Color"
+        label: "Hour Hand Color",
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "color",
         messageKey: "MinuteHandColor",
         defaultValue: "0xFFFFFF",
-        label: "Minute Hand Color"
+        label: "Minute Hand Color",
+        attributes: {
+          "data-indent": "32px"
+        }
       },
       {
         type: "color",
         messageKey: "SecondHandColor",
         defaultValue: "0xFFFFFF",
-        label: "Second Hand Color"
+        label: "Second Hand Color",
+        attributes: {
+          "data-indent": "32px"
+        }
       }
     ]
   },
@@ -133,7 +144,10 @@ module.exports = [
         type: "toggle",
         messageKey: "BatterySaverBatteryTriggerEnabled",
         defaultValue: true,
-        label: "Use Low-Battery Trigger"
+        label: "Use Low-Battery Trigger",
+        "attributes": {
+          "data-indent": "32px"
+        }
       },
       {
         type: "slider",
@@ -143,30 +157,41 @@ module.exports = [
         min: 5,
         max: 50,
         step: 5,
-        defaultValue: 20
+        defaultValue: 20,
+        attributes: {
+          "data-indent": "64px"
+        }
       },
       {
         type: "toggle",
         messageKey: "BatterySaverTimeTriggerEnabled",
         defaultValue: true,
-        label: "Use Time Schedule"
+        label: "Use Time Schedule",
+        "attributes": {
+          "data-indent": "32px"
+        }
       },
       {
-        type: "select",
+        type: "input",
         messageKey: "BatterySaverStartTime",
-        serializeValueAs: "integer",
-        defaultValue: "1320",
+        defaultValue: "22:00",
         label: "Start Time",
-        description: "Local time, in 60-minute increments.",
-        options: batterySaverTimeOptions
+        description: "Local time to start battery saver mode.",
+        "attributes": {
+          "type": "time",
+          "data-indent": "64px"
+        }
       },
       {
-        type: "select",
+        type: "input",
         messageKey: "BatterySaverEndTime",
-        serializeValueAs: "integer",
-        defaultValue: "360",
+        defaultValue: "06:00",
         label: "End Time",
-        options: batterySaverTimeOptions
+        description: "Local time to end battery saver mode.",
+        "attributes": {
+          "type": "time",
+          "data-indent": "64px"
+        }
       }
     ]
   },

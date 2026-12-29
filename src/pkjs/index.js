@@ -1,6 +1,7 @@
 const Clay = require("@rebble/clay");
 const clayConfig = require("./config");
-const clay = new Clay(clayConfig);
+const customClay = require("./custom-clay");
+const clay = new Clay(clayConfig, customClay);
 
 const moddableProxy = require("@moddable/pebbleproxy");
 const weather = require("./weather");

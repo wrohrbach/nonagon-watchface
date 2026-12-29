@@ -340,7 +340,11 @@ isCharging = batterySample.charging === true;
 
   function normalizeBatterySaverTime(value, fallback, name) {
       if (value === undefined) return fallback;
-      if (Number.isInteger(value) && value >= 0 && value < 1440 && value % 15 === 0) return value;
+      if (typeof value === "string") {
+          const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+          if (match) return Number(match[1]) * 60 + Number(match[2]);
+      }
+      if (Number.isInteger(value) && value >= 0 && value < 1440) return value;
       console.log(`Invalid battery saver value '${name}'; using fallback`);
       return fallback;
   }
