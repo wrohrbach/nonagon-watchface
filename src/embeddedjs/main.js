@@ -27,6 +27,9 @@ const DEFAULT_SETTINGS = {
     secondHandColor: { r: 255, g: 255, b: 255 },
     isAnalog: false,
     showSeconds: true,
+    hourHandWidth: 2,
+    minuteHandWidth: 3,
+    secondHandWidth: 1,
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
@@ -38,6 +41,10 @@ const DEFAULT_SETTINGS = {
       subFont: {
         name: "ShareTechMono-Regular",
         size: 18
+      },
+      weatherFont: {
+        name: "weathericons-regular-webfont",
+        size: 20
       }
     }
 };
@@ -45,12 +52,16 @@ let settings = loadSettings();
 let stepCount = null;
 let lastStepCountMinute;
 let stepCountQueryFailed = false;
+let weatherTemperature = "--";
+let weatherConditionCode = 0;
+let weatherSunrise = 0;
+let weatherSunset = 0;
 
 // Hand customization settings (width = exact pixel thickness: e.g. 2, 3, or 1)
 const HAND_CONFIG = {
-  hour:   { lengthRatio: 0.56, width: 2, tailLength: 12, color: render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b) },
-  minute: { lengthRatio: 0.84, width: 3, tailLength: 12, color: render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b) },
-  second: { lengthRatio: 0.90, width: 1, tailLength: 16, color: render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b) }
+  hour:   { lengthRatio: 0.56, width: settings.hourHandWidth, tailLength: 12, color: render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b) },
+  minute: { lengthRatio: 0.84, width: settings.minuteHandWidth, tailLength: 12, color: render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b) },
+  second: { lengthRatio: 0.90, width: settings.secondHandWidth, tailLength: 16, color: render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b) }
 };
 
 // Dynamic colors and images per settings
@@ -63,6 +74,26 @@ let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainText
 // Fonts
 const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
 const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
+const weatherFont = getFont(settings.fonts.weatherFont.name, settings.fonts.weatherFont.size);
+const weatherGlyphs = {
+  0: "\uF07B",
+  1: { day: "\uF00D", night: "\uF02E" },
+  2: "\uF041",
+  3: "\uF013",
+  4: "\uF01C",
+  5: "\uF019",
+  6: "\uF01B",
+  7: "\uF01B",
+  8: "\uF017",
+  9: "\uF01E",
+  10: "\uF01C",
+  11: "\uF0B5",
+  12: "\uF015",
+  13: "\uF014",
+  14: "\uF062",
+  15: "\uF021",
+  16: "\uF082"
+};
 // #endregion
 
 // #region Battery Info
@@ -101,22 +132,26 @@ isCharging = batterySample.charging === true;
       HAND_CONFIG.hour.color = render.makeColor(settings.hourHandColor.r, settings.hourHandColor.g, settings.hourHandColor.b);
       HAND_CONFIG.minute.color = render.makeColor(settings.minuteHandColor.r, settings.minuteHandColor.g, settings.minuteHandColor.b);
       HAND_CONFIG.second.color = render.makeColor(settings.secondHandColor.r, settings.secondHandColor.g, settings.secondHandColor.b);
+      HAND_CONFIG.hour.width = settings.hourHandWidth;
+      HAND_CONFIG.minute.width = settings.minuteHandWidth;
+      HAND_CONFIG.second.width = settings.secondHandWidth;
 
       // Images
       backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
     }
 
-  // Draw a crisp bar hand with a 1px black border around all sides
+  // Draw a crisp hand with a 1px black border around all sides
   function drawHand(centerX, centerY, angleRadians, length, width, tailLength, color) {
+    const pointLength = width >= 3 ? width / 2 : 0;
     // 1. Solid black border (+2px wider, +1px longer on tip and tail)
-    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black);
+    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black, pointLength);
 
-    // 2. Crisp inner bar
-    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color);
+    // 2. Crisp inner hand
+    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength);
   }
 
-  // Helper: draw a crisp bar of exact pixel width using parallel native drawLine passes
-  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color) {
+  // Draw a hand body and, when requested, a tapered point at its tip.
+  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength) {
     const sinAngle = Math.sin(angleRadians);
     const cosAngle = Math.cos(angleRadians);
     const perpendicularX = cosAngle;
@@ -124,8 +159,9 @@ isCharging = batterySample.charging === true;
 
     const tailX = centerX - sinAngle * tailLength;
     const tailY = centerY + cosAngle * tailLength;
-    const tipX = centerX + sinAngle * length;
-    const tipY = centerY - cosAngle * length;
+    const bodyLength = length - pointLength;
+    const tipBaseX = centerX + sinAngle * bodyLength;
+    const tipBaseY = centerY - cosAngle * bodyLength;
 
     // Step by 0.5px increments across the width so diagonal angles never leave gaps
     const halfWidth = (width - 1) / 2;
@@ -135,8 +171,25 @@ isCharging = batterySample.charging === true;
       render.drawLine(
         Math.round(tailX + offsetX),
         Math.round(tailY + offsetY),
-        Math.round(tipX + offsetX),
-        Math.round(tipY + offsetY),
+        Math.round(tipBaseX + offsetX),
+        Math.round(tipBaseY + offsetY),
+        color
+      );
+    }
+
+    if (pointLength <= 0) return;
+
+    const pointSteps = Math.ceil(pointLength * 2);
+    for (let step = 1; step <= pointSteps; step++) {
+      const distance = (pointLength * step) / pointSteps;
+      const sliceHalfWidth = halfWidth * (1 - distance / pointLength);
+      const sliceCenterX = tipBaseX + sinAngle * distance;
+      const sliceCenterY = tipBaseY - cosAngle * distance;
+      render.drawLine(
+        Math.round(sliceCenterX - perpendicularX * sliceHalfWidth),
+        Math.round(sliceCenterY - perpendicularY * sliceHalfWidth),
+        Math.round(sliceCenterX + perpendicularX * sliceHalfWidth),
+        Math.round(sliceCenterY + perpendicularY * sliceHalfWidth),
         color
       );
     }
@@ -154,6 +207,16 @@ isCharging = batterySample.charging === true;
     return settings.isAnalog &&
       settings.showSeconds &&
       !isBatterySaverActive(now);
+  }
+
+  function isNightTime(now) {
+    const nowSeconds = Math.floor(now.getTime() / 1000);
+    if (weatherSunrise > 0 && weatherSunset > weatherSunrise) {
+      return nowSeconds < weatherSunrise || nowSeconds >= weatherSunset;
+    }
+
+    const hour = now.getHours();
+    return hour < 6 || hour >= 18;
   }
 
   function updateStepCount(now) {
@@ -208,12 +271,16 @@ isCharging = batterySample.charging === true;
           secondHandColor: normalizeColor(saved.secondHandColor, DEFAULT_SETTINGS.secondHandColor, "secondHandColor"),
           isAnalog: normalizeBoolean(saved.isAnalog, DEFAULT_SETTINGS.isAnalog, "isAnalog"),
           showSeconds: normalizeBoolean(saved.showSeconds, DEFAULT_SETTINGS.showSeconds, "showSeconds"),
+          hourHandWidth: normalizeHandWidth(saved.hourHandWidth, DEFAULT_SETTINGS.hourHandWidth, "hourHandWidth"),
+          minuteHandWidth: normalizeHandWidth(saved.minuteHandWidth, DEFAULT_SETTINGS.minuteHandWidth, "minuteHandWidth"),
+          secondHandWidth: normalizeHandWidth(saved.secondHandWidth, DEFAULT_SETTINGS.secondHandWidth, "secondHandWidth", 3),
           use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
           showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
           fonts: {
               mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
-              subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont")
+              subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont"),
+              weatherFont: normalizeFont(savedFonts.weatherFont, DEFAULT_SETTINGS.fonts.weatherFont, "weatherFont")
           }
       };
   }
@@ -236,6 +303,13 @@ isCharging = batterySample.charging === true;
       return fallback;
   }
 
+  function normalizeHandWidth(value, fallback, name, maxWidth = 12) {
+      if (value === undefined) return fallback;
+      if (Number.isInteger(value) && value >= 1 && value <= maxWidth) return value;
+      console.log(`Invalid saved setting '${name}'; using default`);
+      return fallback;
+  }
+
   function normalizeFont(value, fallback, name) {
       if (value === undefined) return { ...fallback };
       if (value && typeof value === "object" &&
@@ -251,7 +325,7 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor"],
+    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth", "MinuteHandWidth", "SecondHandWidth", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
     onReadable() {
       const msg = this.read();
         
@@ -297,6 +371,41 @@ isCharging = batterySample.charging === true;
             settings.secondHandColor = { r: (ss >> 16) & 0xFF, g: (ss >> 8) & 0xFF, b: ss & 0xFF };
         }
 
+        const hourHandWidth = msg.get("HourHandWidth");
+        if (Number.isInteger(hourHandWidth) && hourHandWidth >= 1 && hourHandWidth <= 12) {
+            settings.hourHandWidth = hourHandWidth;
+        }
+
+        const minuteHandWidth = msg.get("MinuteHandWidth");
+        if (Number.isInteger(minuteHandWidth) && minuteHandWidth >= 1 && minuteHandWidth <= 12) {
+            settings.minuteHandWidth = minuteHandWidth;
+        }
+
+        const secondHandWidth = msg.get("SecondHandWidth");
+        if (Number.isInteger(secondHandWidth) && secondHandWidth >= 1 && secondHandWidth <= 3) {
+            settings.secondHandWidth = secondHandWidth;
+        }
+
+        const temperature = msg.get("WeatherTemperature");
+        if (typeof temperature === "string") {
+            weatherTemperature = temperature;
+        }
+
+        const conditionCode = msg.get("WeatherConditionCode");
+        if (Number.isInteger(conditionCode) && conditionCode >= 0 && conditionCode <= 16) {
+            weatherConditionCode = conditionCode;
+        }
+
+        const sunrise = msg.get("WeatherSunrise");
+        if (Number.isInteger(sunrise) && sunrise >= 0) {
+            weatherSunrise = sunrise;
+        }
+
+        const sunset = msg.get("WeatherSunset");
+        if (Number.isInteger(sunset) && sunset >= 0) {
+            weatherSunset = sunset;
+        }
+
         saveSettings();
         updateDisplayConfig();
         draw();
@@ -306,21 +415,30 @@ isCharging = batterySample.charging === true;
   // #endregion
 // #endregion
 
+// #region Tick handling
 let lastDate = new Date();
 let activeTickEvent;
 
 function updateTickSubscription(now) {
   const nextTickEvent = shouldShowSecondHand(now) ? "secondchange" : "minutechange";
-
   if (nextTickEvent === activeTickEvent) return;
 
-  if (activeTickEvent) {
-    watch.removeEventListener(activeTickEvent, draw);
+  if (!activeTickEvent) {
+    activeTickEvent = nextTickEvent;
+    watch.addEventListener(nextTickEvent, draw);
+    return;
   }
-  watch.addEventListener(nextTickEvent, draw);
-  activeTickEvent = nextTickEvent;
-}
 
+  const previousTickEvent = activeTickEvent;
+  activeTickEvent = nextTickEvent;
+  setTimeout(() => {
+    watch.removeEventListener(previousTickEvent, draw);
+    watch.addEventListener(nextTickEvent, draw);
+  }, 0);
+}
+// #endregion
+
+// #region Draw
 function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
@@ -355,7 +473,17 @@ function draw(event) {
   const bgY = Math.round((render.height - backgroundImage.height) / 2) - 3;
   render.drawBitmap(backgroundImage, bgX, bgY);
 
-  // 3. Date (bottom right), Steps (bottom left), Battery (top right)
+  // 3. Weather (top left), Date (bottom right), Steps (bottom left), Battery (top right)
+  const conditionGlyph = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
+  const weatherIcon = typeof conditionGlyph === "string"
+    ? conditionGlyph
+    : isNightTime(now) ? conditionGlyph.night : conditionGlyph.day;
+  const weatherTemperatureX = margin + render.getTextWidth(weatherIcon, weatherFont) + 4;
+  render.drawText(weatherIcon, weatherFont, black, margin + 1, margin + 1);
+  render.drawText(weatherIcon, weatherFont, mainTextColor, margin, margin);
+  render.drawText(weatherTemperature, subFont, black, weatherTemperatureX + 1, margin + 1);
+  render.drawText(weatherTemperature, subFont, mainTextColor, weatherTemperatureX, margin);
+
   const dateWidth = render.getTextWidth(dateText, subFont);
   const dateX = render.width - (dateWidth + margin); 
   const dateY = render.height - (subFont.height + margin - 2);
@@ -456,3 +584,4 @@ function draw(event) {
 }
 
 draw();
+// #endregion

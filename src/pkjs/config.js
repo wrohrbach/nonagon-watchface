@@ -53,6 +53,36 @@ module.exports = [
         defaultValue: true
       },
       {
+        type: "slider",
+        messageKey: "HourHandWidth",
+        label: "Hour Hand Width",
+        description: "Width in pixels; widths of 3 or more have a pointed tip.",
+        min: 1,
+        max: 12,
+        step: 1,
+        defaultValue: 2
+      },
+      {
+        type: "slider",
+        messageKey: "MinuteHandWidth",
+        label: "Minute Hand Width",
+        description: "Width in pixels; widths of 3 or more have a pointed tip.",
+        min: 1,
+        max: 12,
+        step: 1,
+        defaultValue: 3
+      },
+      {
+        type: "slider",
+        messageKey: "SecondHandWidth",
+        label: "Second Hand Width",
+        description: "Width in pixels; widths of 3 have a pointed tip.",
+        min: 1,
+        max: 3,
+        step: 1,
+        defaultValue: 1
+      },
+      {
         type: "color",
         messageKey: "HourHandColor",
         defaultValue: "0xFFFFFF",

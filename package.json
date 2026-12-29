@@ -20,6 +20,13 @@
       "health",
       "configurable"
     ],
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "reason": "To read weather from the Pebble Weather plugin.",
+        "required": false
+      }
+    ],
     "watchapp": {
       "watchface": true
     },
@@ -31,7 +38,14 @@
       "ShowSeconds",
       "HourHandColor",
       "MinuteHandColor",
-      "SecondHandColor"
+      "SecondHandColor",
+      "HourHandWidth",
+      "MinuteHandWidth",
+      "SecondHandWidth",
+      "WeatherTemperature",
+      "WeatherConditionCode",
+      "WeatherSunrise",
+      "WeatherSunset"
     ],
     "resources": {
       "media": [

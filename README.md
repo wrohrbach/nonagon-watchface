@@ -16,6 +16,19 @@ pebble install --phone <ip>           # install to a paired phone
 Alloy targets the modern Pebble hardware: **emery** (Pebble Time 2) and
 **gabbro** (Pebble Round 2). Other platforms are currently not supported.
 
+## Weather
+
+The watchface subscribes to the Pebble app's `weather/location` plugin source
+and shows its current temperature and condition icon. The Pebble app must support
+plugins and have a weather plugin enabled; location access may be requested by
+the app. The clear-sky icon switches between day and night variants using the
+plugin's sunrise and sunset times, with a local-time fallback when those times
+are unavailable; other conditions use neutral icons.
+The condition description also selects more specific icons for thunderstorms,
+drizzle, sleet, hail, fog/mist/haze, smoke/smog, wind, and dust/sandstorms when
+the plugin provides matching text. If no plugin data is available, the face
+displays `--`.
+
 ## Project layout
 
 ```
