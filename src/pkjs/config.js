@@ -80,7 +80,7 @@ module.exports = [
         min: 1,
         max: 3,
         step: 1,
-        defaultValue: 3
+        defaultValue: 1
       },
       {
         type: "color",

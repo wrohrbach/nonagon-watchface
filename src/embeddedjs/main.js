@@ -76,15 +76,15 @@ const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.s
 const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
 const weatherFont = getFont(settings.fonts.weatherFont.name, settings.fonts.weatherFont.size);
 const weatherGlyphs = {
-  0: { day: "\uF07B", night: "\uF07B" },
+  0: "\uF07B",
   1: { day: "\uF00D", night: "\uF02E" },
-  2: { day: "\uF002", night: "\uF081" },
-  3: { day: "\uF013", night: "\uF086" },
-  4: { day: "\uF00B", night: "\uF02B" },
-  5: { day: "\uF008", night: "\uF028" },
-  6: { day: "\uF00A", night: "\uF02A" },
-  7: { day: "\uF00A", night: "\uF02A" },
-  8: { day: "\uF006", night: "\uF026" }
+  2: "\uF041",
+  3: "\uF013",
+  4: "\uF01C",
+  5: "\uF019",
+  6: "\uF01B",
+  7: "\uF01B",
+  8: "\uF017"
 };
 // #endregion
 
@@ -407,6 +407,7 @@ isCharging = batterySample.charging === true;
   // #endregion
 // #endregion
 
+// #region Tick handling
 let lastDate = new Date();
 let activeTickEvent;
 
@@ -421,7 +422,9 @@ function updateTickSubscription(now) {
   watch.addEventListener(nextTickEvent, draw);
   activeTickEvent = nextTickEvent;
 }
+// #endregion
 
+// #region Draw
 function draw(event) {
   const now = event?.date ?? lastDate;
   if (event?.date) lastDate = event.date;
@@ -457,8 +460,10 @@ function draw(event) {
   render.drawBitmap(backgroundImage, bgX, bgY);
 
   // 3. Weather (top left), Date (bottom right), Steps (bottom left), Battery (top right)
-  const conditionGlyphs = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
-  const weatherIcon = isNightTime(now) ? conditionGlyphs.night : conditionGlyphs.day;
+  const conditionGlyph = weatherGlyphs[weatherConditionCode] ?? weatherGlyphs[0];
+  const weatherIcon = typeof conditionGlyph === "string"
+    ? conditionGlyph
+    : isNightTime(now) ? conditionGlyph.night : conditionGlyph.day;
   const weatherTemperatureX = margin + render.getTextWidth(weatherIcon, weatherFont) + 4;
   render.drawText(weatherIcon, weatherFont, black, margin + 1, margin + 1);
   render.drawText(weatherIcon, weatherFont, mainTextColor, margin, margin);
@@ -565,3 +570,4 @@ function draw(event) {
 }
 
 draw();
+// #endregion

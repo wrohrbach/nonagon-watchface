@@ -21,8 +21,9 @@ Alloy targets the modern Pebble hardware: **emery** (Pebble Time 2) and
 The watchface subscribes to the Pebble app's `weather/location` plugin source
 and shows its current temperature and condition icon. The Pebble app must support
 plugins and have a weather plugin enabled; location access may be requested by
-the app. Icons switch between day and night variants using the plugin's sunrise
-and sunset times, with a local-time fallback when those times are unavailable.
+the app. The clear-sky icon switches between day and night variants using the
+plugin's sunrise and sunset times, with a local-time fallback when those times
+are unavailable; other conditions use neutral icons.
 If no plugin data is available, the face displays `--`.
 
 ## Project layout
