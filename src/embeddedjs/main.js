@@ -33,6 +33,12 @@ const DEFAULT_SETTINGS = {
     use24Hour: !watch.hour12,
     showBatteryIcon: true,
     showBatteryPercent: false,
+    batterySaverEnabled: true,
+    batterySaverBatteryTriggerEnabled: true,
+    batterySaverBatteryThreshold: 20,
+    batterySaverTimeTriggerEnabled: true,
+    batterySaverStartTime: 1320,
+    batterySaverEndTime: 360,
     fonts: {
       mainFont: {
         name: "ShareTechMono-Regular",
@@ -195,12 +201,21 @@ isCharging = batterySample.charging === true;
     }
   }
 
-  // Check if battery-saving mode should be active (<= 20% battery OR 10 PM – 6 AM)
+  // Battery saver is suspended while charging; either configured trigger can activate it.
   function isBatterySaverActive(now) {
-    const hour = now.getHours();
-    const isOvernight = hour >= 22 || hour < 6;
-    const isLowBattery = batteryPercent <= 20;
-    return isLowBattery || isOvernight;
+    if (!settings.batterySaverEnabled || isCharging) return false;
+
+    const minuteOfDay = now.getHours() * 60 + now.getMinutes();
+    const startTime = settings.batterySaverStartTime;
+    const endTime = settings.batterySaverEndTime;
+    const isInTimeWindow = settings.batterySaverTimeTriggerEnabled &&
+      startTime !== endTime &&
+      (startTime < endTime
+        ? minuteOfDay >= startTime && minuteOfDay < endTime
+        : minuteOfDay >= startTime || minuteOfDay < endTime);
+    const isLowBattery = settings.batterySaverBatteryTriggerEnabled &&
+      batteryPercent <= settings.batterySaverBatteryThreshold;
+    return isLowBattery || isInTimeWindow;
   }
 
   function shouldShowSecondHand(now) {
@@ -277,6 +292,12 @@ isCharging = batterySample.charging === true;
           use24Hour: normalizeBoolean(saved.use24Hour, DEFAULT_SETTINGS.use24Hour, "use24Hour"),
           showBatteryIcon: normalizeBoolean(saved.showBatteryIcon, DEFAULT_SETTINGS.showBatteryIcon, "showBatteryIcon"),
           showBatteryPercent: normalizeBoolean(saved.showBatteryPercent, DEFAULT_SETTINGS.showBatteryPercent, "showBatteryPercent"),
+          batterySaverEnabled: normalizeBoolean(saved.batterySaverEnabled, DEFAULT_SETTINGS.batterySaverEnabled, "batterySaverEnabled"),
+          batterySaverBatteryTriggerEnabled: normalizeBoolean(saved.batterySaverBatteryTriggerEnabled, DEFAULT_SETTINGS.batterySaverBatteryTriggerEnabled, "batterySaverBatteryTriggerEnabled"),
+          batterySaverBatteryThreshold: normalizeBatterySaverThreshold(saved.batterySaverBatteryThreshold, DEFAULT_SETTINGS.batterySaverBatteryThreshold, "batterySaverBatteryThreshold"),
+          batterySaverTimeTriggerEnabled: normalizeBoolean(saved.batterySaverTimeTriggerEnabled, DEFAULT_SETTINGS.batterySaverTimeTriggerEnabled, "batterySaverTimeTriggerEnabled"),
+          batterySaverStartTime: normalizeBatterySaverTime(saved.batterySaverStartTime, DEFAULT_SETTINGS.batterySaverStartTime, "batterySaverStartTime"),
+          batterySaverEndTime: normalizeBatterySaverTime(saved.batterySaverEndTime, DEFAULT_SETTINGS.batterySaverEndTime, "batterySaverEndTime"),
           fonts: {
               mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
               subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont"),
@@ -310,6 +331,24 @@ isCharging = batterySample.charging === true;
       return fallback;
   }
 
+  function normalizeBatterySaverThreshold(value, fallback, name) {
+      if (value === undefined) return fallback;
+      if (Number.isInteger(value) && value >= 5 && value <= 50 && value % 5 === 0) return value;
+      console.log(`Invalid battery saver value '${name}'; using fallback`);
+      return fallback;
+  }
+
+  function normalizeBatterySaverTime(value, fallback, name) {
+      if (value === undefined) return fallback;
+      if (typeof value === "string") {
+          const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+          if (match) return Number(match[1]) * 60 + Number(match[2]);
+      }
+      if (Number.isInteger(value) && value >= 0 && value < 1440) return value;
+      console.log(`Invalid battery saver value '${name}'; using fallback`);
+      return fallback;
+  }
+
   function normalizeFont(value, fallback, name) {
       if (value === undefined) return { ...fallback };
       if (value && typeof value === "object" &&
@@ -325,7 +364,14 @@ isCharging = batterySample.charging === true;
   }
 
   const message = new Message({
-    keys: ["BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds", "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth", "MinuteHandWidth", "SecondHandWidth", "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"],
+    keys: [
+      "BackgroundColor", "MainTextColor", "ShowBatteryIcon", "IsAnalog", "ShowSeconds",
+      "HourHandColor", "MinuteHandColor", "SecondHandColor", "HourHandWidth",
+      "MinuteHandWidth", "SecondHandWidth", "BatterySaverEnabled",
+      "BatterySaverBatteryTriggerEnabled", "BatterySaverBatteryThreshold",
+      "BatterySaverTimeTriggerEnabled", "BatterySaverStartTime", "BatterySaverEndTime",
+      "WeatherTemperature", "WeatherConditionCode", "WeatherSunrise", "WeatherSunset"
+    ],
     onReadable() {
       const msg = this.read();
         
@@ -352,6 +398,48 @@ isCharging = batterySample.charging === true;
         const showSeconds = msg.get("ShowSeconds");
         if (showSeconds !== undefined) {
             settings.showSeconds = showSeconds === 1;
+        }
+
+        const batterySaverEnabled = msg.get("BatterySaverEnabled");
+        if (batterySaverEnabled !== undefined) {
+            settings.batterySaverEnabled = batterySaverEnabled === 1;
+        }
+
+        const batterySaverBatteryTriggerEnabled = msg.get("BatterySaverBatteryTriggerEnabled");
+        if (batterySaverBatteryTriggerEnabled !== undefined) {
+            settings.batterySaverBatteryTriggerEnabled = batterySaverBatteryTriggerEnabled === 1;
+        }
+
+        const batterySaverBatteryThreshold = msg.get("BatterySaverBatteryThreshold");
+        if (batterySaverBatteryThreshold !== undefined) {
+            settings.batterySaverBatteryThreshold = normalizeBatterySaverThreshold(
+              batterySaverBatteryThreshold,
+              settings.batterySaverBatteryThreshold,
+              "batterySaverBatteryThreshold"
+            );
+        }
+
+        const batterySaverTimeTriggerEnabled = msg.get("BatterySaverTimeTriggerEnabled");
+        if (batterySaverTimeTriggerEnabled !== undefined) {
+            settings.batterySaverTimeTriggerEnabled = batterySaverTimeTriggerEnabled === 1;
+        }
+
+        const batterySaverStartTime = msg.get("BatterySaverStartTime");
+        if (batterySaverStartTime !== undefined) {
+            settings.batterySaverStartTime = normalizeBatterySaverTime(
+              batterySaverStartTime,
+              settings.batterySaverStartTime,
+              "batterySaverStartTime"
+            );
+        }
+
+        const batterySaverEndTime = msg.get("BatterySaverEndTime");
+        if (batterySaverEndTime !== undefined) {
+            settings.batterySaverEndTime = normalizeBatterySaverTime(
+              batterySaverEndTime,
+              settings.batterySaverEndTime,
+              "batterySaverEndTime"
+            );
         }
 
         settings.use24Hour = !watch.hour12;
@@ -445,7 +533,6 @@ function draw(event) {
 
   updateStepCount(now);
   updateTickSubscription(now);
-  const saverActive = isBatterySaverActive(now);
   const showSecondHand = shouldShowSecondHand(now);
 
   let hours = now.getHours();

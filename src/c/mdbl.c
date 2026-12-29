@@ -9,16 +9,16 @@ int main(void) {
   }
   window_stack_push(s_window, true);
 
-#ifdef PBL_DEBUG
-  // Built with `pebble build --debug`: enable the xsbug JavaScript debugger.
   ModdableCreationRecord cr = {
     .recordSize = sizeof(cr),
-    .flags = kModdableCreationFlagDebug,
+    .stack = 8 * 1024,
+    .slot = 24 * 1024,
+    .chunk = 8 * 1024,
   };
-  moddable_createMachine(&cr);
-#else
-  moddable_createMachine(NULL);
+#ifdef PBL_DEBUG
+  cr.flags = kModdableCreationFlagDebug | kModdableCreationFlagLogInstrumentation;
 #endif
+  moddable_createMachine(&cr);
 
   return 0;
 }
