@@ -42,7 +42,7 @@ module.exports = [
         type: "toggle",
         messageKey: "IsAnalog",
         label: "Analog Watchface",
-        description: "24-Hour digital clock will follow system settings",
+        description: "Shows an analog clock if enabled. Otherwise the digital clock is shown.",
         defaultValue: false
       },
       {
