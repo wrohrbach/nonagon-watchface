@@ -24,7 +24,10 @@ plugins and have a weather plugin enabled; location access may be requested by
 the app. The clear-sky icon switches between day and night variants using the
 plugin's sunrise and sunset times, with a local-time fallback when those times
 are unavailable; other conditions use neutral icons.
-If no plugin data is available, the face displays `--`.
+The condition description also selects more specific icons for thunderstorms,
+drizzle, sleet, hail, fog/mist/haze, smoke/smog, wind, and dust/sandstorms when
+the plugin provides matching text. If no plugin data is available, the face
+displays `--`.
 
 ## Project layout
 

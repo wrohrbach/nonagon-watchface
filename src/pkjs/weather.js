@@ -1,5 +1,5 @@
 const WEATHER_SOURCE = { category: "weather", item: "location" };
-const WEATHER_PROPERTIES = ["temperature", "condition_code", "sunrise", "sunset"];
+const WEATHER_PROPERTIES = ["temperature", "condition", "condition_code", "sunrise", "sunset"];
 const CONDITIONS = {
     sun: 1,
     partly_cloudy: 2,
@@ -10,6 +10,16 @@ const CONDITIONS = {
     heavy_snow: 7,
     rain_and_snow: 8
 };
+const CONDITION_TEXT_MATCHERS = [
+    { code: 9, pattern: /\b(?:thunder(?:storms?|y)?|lightning)\b/ },
+    { code: 12, pattern: /\bhail(?:stones?)?\b/ },
+    { code: 11, pattern: /\b(?:sleet|freezing rain|ice pellets?|wintry mix)\b/ },
+    { code: 10, pattern: /\b(?:drizzle|sprinkles?)\b/ },
+    { code: 13, pattern: /\b(?:fog|mist|haze)\b/ },
+    { code: 14, pattern: /\b(?:smoke|smog)\b/ },
+    { code: 16, pattern: /\b(?:dust|sandstorm|blowing sand)\b/ },
+    { code: 15, pattern: /\b(?:wind(?:y|s)?|gust(?:y|s)?)\b/ }
+];
 
 function messageForWeather(envelope) {
     const instance = envelope && envelope.instances && envelope.instances[0];
@@ -18,6 +28,8 @@ function messageForWeather(envelope) {
         properties.temperature.numericValue;
     const condition = properties && properties.condition_code &&
         properties.condition_code.longText && properties.condition_code.longText.text;
+    const conditionText = properties && properties.condition &&
+        properties.condition.shortText && properties.condition.shortText.text;
     const sunrise = properties && properties.sunrise &&
         properties.sunrise.timestamp && properties.sunrise.timestamp.value;
     const sunset = properties && properties.sunset &&
@@ -33,13 +45,24 @@ function messageForWeather(envelope) {
         };
     }
 
-    const conditionCode = CONDITIONS[condition] || 0;
+    const conditionCode = conditionCodeFromText(conditionText) || CONDITIONS[condition] || 0;
     return {
         WeatherTemperature: `${Math.round(temperature.value)}${temperature.unit}`,
         WeatherConditionCode: conditionCode,
         WeatherSunrise: Number.isInteger(sunrise) && sunrise > 0 ? sunrise : 0,
         WeatherSunset: Number.isInteger(sunset) && sunset > 0 ? sunset : 0
     };
+}
+
+function conditionCodeFromText(text) {
+    if (typeof text !== "string") return 0;
+    const normalized = text.toLowerCase();
+    for (let i = 0; i < CONDITION_TEXT_MATCHERS.length; i++) {
+        if (CONDITION_TEXT_MATCHERS[i].pattern.test(normalized)) {
+            return CONDITION_TEXT_MATCHERS[i].code;
+        }
+    }
+    return 0;
 }
 
 function sourceAvailable(pebble) {
@@ -89,4 +112,4 @@ function start(pebble, proxy) {
     }
 }
 
-module.exports = { messageForWeather, sourceAvailable, start };
+module.exports = { conditionCodeFromText, messageForWeather, sourceAvailable, start };

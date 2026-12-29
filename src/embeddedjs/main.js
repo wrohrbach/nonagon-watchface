@@ -84,7 +84,15 @@ const weatherGlyphs = {
   5: "\uF019",
   6: "\uF01B",
   7: "\uF01B",
-  8: "\uF017"
+  8: "\uF017",
+  9: "\uF01E",
+  10: "\uF01C",
+  11: "\uF0B5",
+  12: "\uF015",
+  13: "\uF014",
+  14: "\uF062",
+  15: "\uF021",
+  16: "\uF082"
 };
 // #endregion
 
@@ -384,7 +392,7 @@ isCharging = batterySample.charging === true;
         }
 
         const conditionCode = msg.get("WeatherConditionCode");
-        if (Number.isInteger(conditionCode) && conditionCode >= 0 && conditionCode <= 8) {
+        if (Number.isInteger(conditionCode) && conditionCode >= 0 && conditionCode <= 16) {
             weatherConditionCode = conditionCode;
         }
 
