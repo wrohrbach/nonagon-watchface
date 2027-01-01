@@ -7,7 +7,6 @@
   },
   "include": [
     "src/**/*",
-    "globals.d.ts",
-    "/home/junglefreak/.local/share/pebble-sdk/SDKs/4.44/toolchain/moddable/typings/pebble/poco.d.ts"
+    "globals.d.ts"
   ]
 }
