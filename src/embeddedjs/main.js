@@ -40,13 +40,17 @@ const DEFAULT_SETTINGS = {
     batterySaverStartTime: 1320,
     batterySaverEndTime: 360,
     fonts: {
-      mainFont: {
-        name: "ShareTechMono-Regular",
+      digitalBoldFont: {
+        name: "DSEG7Classic-Bold",
+        size: 34
+      },
+      digitalRegularFont: {
+        name: "DSEG7Classic-Regular",
         size: 30
       },
       subFont: {
-        name: "ShareTechMono-Regular",
-        size: 18
+        name: "DSEG14ClassicMini-Bold",
+        size: 14
       },
       weatherFont: {
         name: "weathericons-regular-webfont",
@@ -78,7 +82,8 @@ let backgroundColor = render.makeColor(settings.backgroundColor.r, settings.back
 let mainTextColor = render.makeColor(settings.mainTextColor.r, settings.mainTextColor.g, settings.mainTextColor.b);
 
 // Fonts
-const mainFont = getFont(settings.fonts.mainFont.name, settings.fonts.mainFont.size);
+const digitalRegularFont = getFont(settings.fonts.digitalRegularFont.name, settings.fonts.digitalRegularFont.size);
+const digitalBoldFont = getFont(settings.fonts.digitalBoldFont.name, settings.fonts.digitalBoldFont.size);
 const subFont = getFont(settings.fonts.subFont.name, settings.fonts.subFont.size);
 const weatherFont = getFont(settings.fonts.weatherFont.name, settings.fonts.weatherFont.size);
 const weatherGlyphs = {
@@ -299,7 +304,8 @@ isCharging = batterySample.charging === true;
           batterySaverStartTime: normalizeBatterySaverTime(saved.batterySaverStartTime, DEFAULT_SETTINGS.batterySaverStartTime, "batterySaverStartTime"),
           batterySaverEndTime: normalizeBatterySaverTime(saved.batterySaverEndTime, DEFAULT_SETTINGS.batterySaverEndTime, "batterySaverEndTime"),
           fonts: {
-              mainFont: normalizeFont(savedFonts.mainFont, DEFAULT_SETTINGS.fonts.mainFont, "mainFont"),
+              digitalRegularFont: normalizeFont(savedFonts.digitalRegularFont, DEFAULT_SETTINGS.fonts.digitalRegularFont, "digitalRegularFont"),
+              digitalBoldFont: normalizeFont(savedFonts.digitalBoldFont, DEFAULT_SETTINGS.fonts.digitalBoldFont, "digitalBoldFont"),
               subFont: normalizeFont(savedFonts.subFont, DEFAULT_SETTINGS.fonts.subFont, "subFont"),
               weatherFont: normalizeFont(savedFonts.weatherFont, DEFAULT_SETTINGS.fonts.weatherFont, "weatherFont")
           }
@@ -660,11 +666,21 @@ function draw(event) {
   else
   {
     // digital time
-    const timeText = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
-    const timeX = cx - render.getTextWidth(timeText, mainFont)/2;
-    const timeY = cy - mainFont.height/2;
-    render.drawText(timeText, mainFont, black, timeX + 1, timeY + 1);
-    render.drawText(timeText, mainFont, mainTextColor, timeX, timeY);
+    const hourText = hours.toString().padStart(2, "0");
+    const minuteText = minutes.toString().padStart(2, "0");
+    
+    const hourX = cx - render.getTextWidth(hourText, digitalBoldFont) / 2;
+    const hourY = cy - digitalBoldFont.height + 4;
+    const minuteX = cx - render.getTextWidth(minuteText, digitalRegularFont) / 2;
+    const minuteY = cy + 4;
+
+    // hour text drop shadow
+    render.drawText(hourText, digitalBoldFont, black, hourX + 1, hourY + 1);
+    render.drawText(hourText, digitalBoldFont, mainTextColor, hourX, hourY);
+
+    // minute text with drop shadow
+    render.drawText(minuteText, digitalRegularFont, black, minuteX + 1, minuteY + 1);
+    render.drawText(minuteText, digitalRegularFont, mainTextColor, minuteX, minuteY);
   }
 
   render.end();
