@@ -21,7 +21,7 @@
 		    "characters": "0123456789"
       },
       {
-        "source": "./assets/DSEG14ClassicMini-Bold",
+        "source": "./assets/DSEG14Classic-Bold",
         "size": 14,
         "monochrome": true,
         "characters": "0123456789%SunMonTueWedThuFriSat -°CF"

@@ -48,7 +48,7 @@ const DEFAULT_SETTINGS = {
         size: 30
       },
       subFont: {
-        name: "DSEG14ClassicMini-Bold",
+        name: "DSEG14Classic-Bold",
         size: 14
       },
       weatherFont: {
