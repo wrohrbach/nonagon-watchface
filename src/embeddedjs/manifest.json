@@ -9,14 +9,20 @@
   "resources": {
     "*-alpha": [
       {
-        "source": "./assets/ShareTechMono-Regular",
-        "size": 30,
+        "source": "./assets/DSEG7Classic-Bold",
+        "size": 34,
         "monochrome": true,
-    		"characters": "0123456789:"
+		    "characters": "0123456789"
       },
       {
-        "source": "./assets/ShareTechMono-Regular",
-        "size": 18,
+        "source": "./assets/DSEG7Classic-Regular",
+        "size": 30,
+        "monochrome": true,
+		    "characters": "0123456789"
+      },
+      {
+        "source": "./assets/DSEG14ClassicMini-Bold",
+        "size": 14,
         "monochrome": true,
         "characters": "0123456789%SunMonTueWedThuFriSat -°CF"
       },
