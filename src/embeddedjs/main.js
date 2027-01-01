@@ -150,18 +150,14 @@ isCharging = batterySample.charging === true;
       backgroundImage = settings.isAnalog ? new Poco.PebbleBitmap(2) : new Poco.PebbleBitmap(3);
     }
 
-  // Draw a crisp hand with a 1px black border around all sides
+  // Common method for drawing a watch hand with a 1px black border.
   function drawHand(centerX, centerY, angleRadians, length, width, tailLength, color) {
-    const pointLength = width >= 3 ? width / 2 : 0;
-    // 1. Solid black border (+2px wider, +1px longer on tip and tail)
-    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black, pointLength);
-
-    // 2. Crisp inner hand
-    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength);
+    drawHandCore(centerX, centerY, angleRadians, length + 1, tailLength + 1, width + 2, black);
+    drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color);
   }
 
-  // Draw a hand body and, when requested, a tapered point at its tip.
-  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color, pointLength) {
+  // Core method for drawing a watch hand
+  function drawHandCore(centerX, centerY, angleRadians, length, tailLength, width, color) {
     const sinAngle = Math.sin(angleRadians);
     const cosAngle = Math.cos(angleRadians);
     const perpendicularX = cosAngle;
@@ -169,38 +165,36 @@ isCharging = batterySample.charging === true;
 
     const tailX = centerX - sinAngle * tailLength;
     const tailY = centerY + cosAngle * tailLength;
+    const pointLength = width >= 3 ? width : 0;
     const bodyLength = length - pointLength;
     const tipBaseX = centerX + sinAngle * bodyLength;
     const tipBaseY = centerY - cosAngle * bodyLength;
 
-    // Step by 0.5px increments across the width so diagonal angles never leave gaps
-    const halfWidth = (width - 1) / 2;
-    for (let lateralOffset = -halfWidth; lateralOffset <= halfWidth + 0.01; lateralOffset += 0.5) {
-      const offsetX = perpendicularX * lateralOffset;
-      const offsetY = perpendicularY * lateralOffset;
-      render.drawLine(
-        Math.round(tailX + offsetX),
-        Math.round(tailY + offsetY),
-        Math.round(tipBaseX + offsetX),
-        Math.round(tipBaseY + offsetY),
-        color
-      );
-    }
+    render.drawLine(
+      Math.round(tailX),
+      Math.round(tailY),
+      Math.round(tipBaseX),
+      Math.round(tipBaseY),
+      color,
+      width
+    );
 
     if (pointLength <= 0) return;
 
     const pointSteps = Math.ceil(pointLength * 2);
     for (let step = 1; step <= pointSteps; step++) {
       const distance = (pointLength * step) / pointSteps;
-      const sliceHalfWidth = halfWidth * (1 - distance / pointLength);
+      const sliceHalfWidth = (width / 2) * (1 - distance / pointLength);
       const sliceCenterX = tipBaseX + sinAngle * distance;
       const sliceCenterY = tipBaseY - cosAngle * distance;
+
       render.drawLine(
         Math.round(sliceCenterX - perpendicularX * sliceHalfWidth),
         Math.round(sliceCenterY - perpendicularY * sliceHalfWidth),
         Math.round(sliceCenterX + perpendicularX * sliceHalfWidth),
         Math.round(sliceCenterY + perpendicularY * sliceHalfWidth),
-        color
+        color,
+        1
       );
     }
   }
